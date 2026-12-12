@@ -28,16 +28,28 @@ def ask(payload: dict):
     return {"titles": titles.split(",")} if titles else {"approved": True}
 
 
+STEPS = {
+    "assess_request": "Checking the request", "plan_search": "Planning the search",
+    "search_agent": "Choosing searches", "run_tools": "Fetching postings from Adzuna",
+    "screen_relevance": "Screening titles for relevance", "broaden": "Too few results, broadening",
+    "extract_batch": "Analysing a batch of postings", "compute_metrics": "Computing figures",
+    "write_brief": "Writing the brief",
+}
+
+
 def run(graph, inputs: dict, answer=ask):
     """Drive the graph to completion, resuming the same thread after each pause."""
     config = {"configurable": {"thread_id": str(uuid.uuid4())}, "max_concurrency": 3,
               "recursion_limit": 50}
     pauses, step = [], inputs
     while True:
-        result = graph.invoke(step, config)
-        interrupts = result.get("__interrupt__")
+        for event in graph.stream(step, config, stream_mode="tasks"):
+            if "input" in event and event["name"] in STEPS:  # a node is starting
+                print(f"  ... {STEPS[event['name']]}", flush=True)
+        state = graph.get_state(config)
+        interrupts = state.interrupts
         if not interrupts:
-            return result, pauses
+            return state.values, pauses
         payload = interrupts[0].value
         reply = answer(payload)
         pauses.append({"asked": payload, "reply": reply})

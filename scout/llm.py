@@ -47,7 +47,7 @@ class GeminiLLM:
 
         chains = [
             (m.with_structured_output(schema, method="json_schema") | require).with_retry(
-                stop_after_attempt=2
+                retry_if_exception_type=(ValueError,), stop_after_attempt=2
             )
             for m in self._models
         ]
@@ -55,7 +55,7 @@ class GeminiLLM:
 
     def with_tools(self, tools: list[BaseTool], system: str, user: str) -> AIMessage:
         """Let the model decide which tool calls to make."""
-        chains = [m.bind_tools(tools).with_retry(stop_after_attempt=2) for m in self._models]
+        chains = [m.bind_tools(tools) for m in self._models]
         return self._invoke(chains[0].with_fallbacks(chains[1:]), system, user)
 
     @staticmethod

@@ -31,7 +31,7 @@ class ScoutState(TypedDict, total=False):
     plan: SearchPlan
     messages: Annotated[list[AnyMessage], add_messages]  # tool-call conversation only
     postings: Annotated[dict[str, Posting], merge_dicts]  # accumulates across retries
-    api_total: int  # largest match count Adzuna reported
+    api_total: int  # adverts Adzuna matched for the requested title
     searches: Annotated[list[str], operator.add]  # log of queries for run notes
     relevant_ids: list[str]  # the analysis set
     retries: int  # broadening attempts used

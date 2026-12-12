@@ -108,7 +108,7 @@ flowchart TD
 
 **D7. Broadening follows a fixed ladder.** Retry 1 widens the date window and adds title variants. Retry 2 widens the location (radius, then region) and drops the seniority filter. Fixed steps are explainable, and each change is written to the run notes.
 
-**D8. Batches of 50 with `Send`, on every run.** 200 snippets would fit in one context, but per-posting extraction is more accurate in small batches. One code path also means the over-200 case is not a rarely exercised branch. A failed batch is retried once, then skipped and reported; percentages use the postings actually analysed.
+**D8. Batches of 50 with `Send`, on every run.** 200 snippets would fit in one context, but per-posting extraction is more accurate in small batches. One code path also means the over-200 case is not a rarely exercised branch. A batch that fails on both the main and the fallback model is skipped and reported; percentages use the postings actually analysed.
 
 **D9. The LLM extracts, code aggregates.** Each batch returns `{posting_id, skills[], pay_period_hint}` per posting. Code validates IDs, merges spelling variants with an alias table (`postgres` to `PostgreSQL`), counts each skill once per posting, and computes quartiles.
 
@@ -140,7 +140,7 @@ At 100 postings the 95% margin on a share is about +/-10 points; at 30 it is abo
 
 **D16. Interface.** CLI first, then a Streamlit page over the same graph, since it can render the pause as a form. A public deployment spends your API credit, so it needs a password.
 
-**D17. Model.** Gemini, chosen by the project owner. `gemini-3.8-flash` is the default (listed as stable with a free tier) with `gemini-3.5-flash-lite` as fallback; both are set in `.env`. Calls pass `method="json_schema"` for structured output, temperature is left at the provider default, and a client-side rate limiter (`SCOUT_LLM_RPM`) protects the free-tier quota, whose exact limits are shown only per account.
+**D17. Model.** Gemini, chosen by the project owner. `gemini-3.5-flash-lite` is the default with `gemini-3.1-flash-lite` as fallback; both are set in `.env`. The larger Flash models were tried first: `gemini-3.8-flash` returned 503/504 under load, and `gemini-3.6-flash` allows only 20 requests a day on the free tier, about two runs. Calls pass `method="json_schema"`, temperature is left at the provider default, and a client-side limiter (`SCOUT_LLM_RPM`) protects the per-minute quota. A run makes roughly 8 to 13 model calls.
 
 ### Extras
 

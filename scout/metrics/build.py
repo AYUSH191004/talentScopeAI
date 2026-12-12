@@ -66,7 +66,8 @@ def build_metrics(
 
     facts.append(Fact(
         id="demand.volume",
-        statement=f"{sample} relevant postings were analysed; the search matched {api_total} adverts.",
+        statement=(f"{sample} relevant postings were analysed. The search for the requested title "
+                   f"matched {api_total} adverts before relevance screening."),
         values={"relevant": sample, "matched": api_total}, n=sample, posting_ids=all_ids,
         confidence=conf,
     ))

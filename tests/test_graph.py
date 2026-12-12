@@ -1,4 +1,6 @@
 """End-to-end behaviour of the graph, offline."""
+import httpx
+
 from cli import run
 from scout.llm import LLMError
 from scout.schemas import BriefDraft, InsightDraft
@@ -109,6 +111,18 @@ def test_unsupported_country():
     result, _ = run(graph_for(FakeLLM(assessments=[assessment]), FakeAdzuna([])),
                     inputs("Data Analyst", "Tokyo"), no_pause)
     assert any("does not cover" in p for p in result["brief"].run_notes.problems)
+
+
+def test_broader_title_variants_do_not_inflate_demand():
+    class CountByTitle(FakeAdzuna):
+        def handler(self, request):
+            response = super().handler(request)
+            count = 100 if request.url.params["what"] == "Data Analyst" else 9000
+            return httpx.Response(200, json={**response.json(), "count": count})
+
+    server = CountByTitle([advert(i) for i in range(40)])
+    result, _ = run(graph_for(FakeLLM(), server), inputs(), no_pause)
+    assert result["api_total"] == 100
 
 
 def test_model_without_tool_calls_falls_back_to_the_plan():

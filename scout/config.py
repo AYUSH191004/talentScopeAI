@@ -40,8 +40,8 @@ class Settings:
             google_api_key=os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY", ""),
             adzuna_app_id=os.getenv("ADZUNA_APP_ID", ""),
             adzuna_app_key=os.getenv("ADZUNA_APP_KEY", ""),
-            model=os.getenv("SCOUT_MODEL") or "gemini-3.8-flash",
-            fallback_model=os.getenv("SCOUT_FALLBACK_MODEL") or "gemini-3.5-flash-lite",
+            model=os.getenv("SCOUT_MODEL") or "gemini-3.5-flash-lite",
+            fallback_model=os.getenv("SCOUT_FALLBACK_MODEL") or "gemini-3.1-flash-lite",
             llm_rpm=float(os.getenv("SCOUT_LLM_RPM") or 10),
             adzuna_interval=float(os.getenv("SCOUT_ADZUNA_INTERVAL") or 2.5),
         )

@@ -114,8 +114,11 @@ def make_run_tools_node(client):
         ids, prints = set(existing), {_fingerprint(p) for p in existing.values()}
         new, tool_messages, searches, errors = {}, [], [], []
         total = state.get("api_total", 0)
+        # Demand is measured on the requested title only; broader variants would inflate it.
+        primary = plan.titles[0].lower()
+        calls.sort(key=lambda c: str(c["args"].get("title", "")).lower() != primary)
 
-        for call in calls:
+        for index, call in enumerate(calls):
             args = dict(call["args"])
             # The plan, not the model, controls location and date window.
             args.update(location=plan.location, max_days_old=plan.max_days_old,
@@ -127,7 +130,8 @@ def make_run_tools_node(client):
             tool_messages.append(message)
             result = message.artifact
             searches.append(message.content)
-            total = max(total, result["total"])
+            if index == 0:
+                total = max(total, result["total"])
             if result["error"]:
                 errors.append(ApiError(stage="search", message=result["error"],
                                        fatal=result["fatal"]))

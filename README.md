@@ -36,12 +36,16 @@ python -m scripts.make_samples                 # writes samples/
 
 Other options: `--seniority`, `--work-mode remote|hybrid|on-site`, `--currency USD`, `--country in`. The CLI saves `brief.json`, `brief.md` and `pauses.json` under `runs/`.
 
+The app tries IPv4 before IPv6, because a broken IPv6 route otherwise adds about a minute to every new connection.
+
 Tests need no API keys or network:
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
 ```
+
+A run makes roughly 8 to 13 model calls. The defaults are Gemini Flash-Lite models because free-tier daily quotas on larger models can be as low as 20 requests. Change `SCOUT_MODEL` in `.env` if you have a paid key.
 
 ## The graph
 
@@ -95,7 +99,7 @@ The outlook counts three demand signals: 500+ matching adverts, 35%+ of adverts 
 
 ## Known limitations
 
-- Adzuna returns only a snippet of each description, so skill shares are undercounts.
+- Adzuna returns only a snippet (up to 500 characters) of each description, so skill shares are large undercounts.
 - The outlook has no candidate-supply data and its thresholds are uncalibrated; they do not adjust for market size.
 - Pay is what adverts state, not what people earn. Estimated salaries are excluded, which can leave too few to publish a band.
 - Number checks on model-written text confirm that each figure exists in the cited fact, not that the sentence describes it correctly.

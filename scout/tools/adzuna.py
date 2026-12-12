@@ -3,6 +3,7 @@ import html
 import math
 import re
 import time
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from langchain_core.tools import tool
@@ -22,6 +23,13 @@ class AdzunaError(RuntimeError):
 
 def _clean(text: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text or "")).split())
+
+
+def _public_url(url: str) -> str:
+    """Drop tracking parameters: Adzuna puts the caller's app id in utm_source."""
+    parts = urlsplit(url or "")
+    query = [(k, v) for k, v in parse_qsl(parts.query) if not k.startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 def parse_posting(raw: dict) -> Posting | None:
@@ -46,7 +54,7 @@ def parse_posting(raw: dict) -> Posting | None:
         salary_min=number(raw.get("salary_min")),
         salary_max=number(raw.get("salary_max")),
         salary_predicted=str(raw.get("salary_is_predicted", "0")) == "1",
-        url=raw.get("redirect_url", ""),
+        url=_public_url(raw.get("redirect_url", "")),
     )
 
 

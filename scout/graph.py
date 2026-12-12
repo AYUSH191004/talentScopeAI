@@ -57,7 +57,10 @@ def build_graph(llm, jobs_client, rate_provider=fetch_rate, checkpointer=None):
 def build_live_graph(settings: Settings | None = None):
     """Graph wired to Gemini and Adzuna; fails early with a clear message."""
     from .llm import GeminiLLM
+    from .net import prefer_ipv4
     from .tools.adzuna import AdzunaClient
+
+    prefer_ipv4()
 
     settings = settings or Settings.from_env()
     if missing := settings.missing_keys():

@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 runs/
 .claude/
+.vscode/
 .streamlit/secrets.toml
 # Assessment material must never be committed
 *.pdf

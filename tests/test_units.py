@@ -1,5 +1,8 @@
 """Small pure functions and the API client."""
+from pathlib import Path
+
 import pytest
+from dotenv import dotenv_values
 
 from scout.config import Settings
 from scout.llm import GeminiLLM
@@ -62,6 +65,11 @@ def test_parse_posting_tolerates_messy_records():
     assert posting.salary_min is None and posting.salary_max is None
 
 
+def test_advert_links_do_not_carry_the_app_id():
+    link = "https://example.test/ad/1?utm_medium=api&utm_source=myappid&se=abc"
+    assert parse_posting(advert(1, redirect_url=link)).url == "https://example.test/ad/1?se=abc"
+
+
 def test_rate_limit_is_retried():
     server = FakeAdzuna([advert(1)], failures=[429, 503])
     postings, total, warning = server.client().search("in", "analyst", "", 60, 50)
@@ -94,3 +102,9 @@ def test_real_model_wrapper_builds_its_chains():
     llm = GeminiLLM(Settings("fake", "a", "b", "gemini-3.8-flash", "gemini-3.5-flash-lite", 10, 0))
     for model in llm._models:
         model.with_structured_output(PostingExtraction, method="json_schema")
+
+
+def test_env_template_holds_no_secrets():
+    template = dotenv_values(Path(__file__).parent.parent / ".env.example")
+    for name in ("GOOGLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "APP_PASSWORD"):
+        assert not template[name], f"{name} must be blank in .env.example"
