@@ -5,6 +5,7 @@ from .. import prompts
 from ..config import COUNTRIES
 from ..llm import LLMError
 from ..metrics.build import build_metrics
+from ..metrics.skills import mentioned
 from ..schemas import ApiError, BatchExtraction
 from ..state import ScoutState
 
@@ -22,13 +23,14 @@ def make_extract_node(llm):
         except LLMError as exc:
             return {"errors": [ApiError(
                 stage="analysis", message=f"a batch of {len(batch)} postings was skipped: {exc}")]}
-        # Keep only ids that were really in this batch, once each.
-        wanted = {p.id for p in batch}
+        # Keep only ids from this batch, once each, and skills found in that advert.
+        texts = {p.id: f"{p.title} {p.description}" for p in batch}
         items = []
         for item in result.items:
-            if item.posting_id in wanted:
-                wanted.discard(item.posting_id)
-                items.append(item)
+            text = texts.pop(item.posting_id, None)
+            if text is not None:
+                skills = [s for s in item.skills if mentioned(s, text)]
+                items.append(item.model_copy(update={"skills": skills}))
         return {"extractions": items}
 
     return extract_batch

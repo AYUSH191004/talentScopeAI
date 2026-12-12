@@ -39,6 +39,18 @@ def canonical(name: str) -> str:
     return _LOOKUP.get(_key(cleaned), cleaned)
 
 
+def mentioned(skill: str, text: str) -> bool:
+    """True if the skill, or a known spelling of it, really appears in the advert."""
+    name = canonical(skill)
+    for variant in {skill, name, *ALIASES.get(name, [])}:
+        parts = [re.escape(part) for part in re.split(r"[\s.\-_]+", variant) if part]
+        if parts and re.search(
+                r"(?<![A-Za-z0-9])" + r"[\s.\-_]*".join(parts) + r"(?![A-Za-z0-9+#])",
+                text, re.IGNORECASE):
+            return True
+    return False
+
+
 def count_skills(extractions: list[PostingExtraction]) -> list[tuple[str, list[str]]]:
     """Return (skill, posting ids) sorted by how many postings ask for it."""
     seen: dict[str, set[str]] = defaultdict(set)

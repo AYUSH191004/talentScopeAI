@@ -4,6 +4,7 @@ import os
 import uuid
 
 import streamlit as st
+from dotenv import load_dotenv
 from langgraph.types import Command
 
 from scout.config import Settings
@@ -14,6 +15,8 @@ from scout.schemas import HiringRequest
 
 st.set_page_config(page_title="Talent Market Scout", layout="centered")
 st.title("Talent Market Scout")
+
+load_dotenv()
 
 # Optional gate so a public deployment cannot spend your API quota.
 if password := os.getenv("APP_PASSWORD"):

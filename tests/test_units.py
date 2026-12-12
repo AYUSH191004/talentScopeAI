@@ -4,7 +4,7 @@ import pytest
 from scout.config import Settings
 from scout.llm import GeminiLLM
 from scout.metrics.salary import annualise, salary_points
-from scout.metrics.skills import canonical, count_skills
+from scout.metrics.skills import canonical, count_skills, mentioned
 from scout.nodes.brief import numbers_in
 from scout.schemas import Posting, PostingExtraction
 from scout.tools.adzuna import AdzunaError, parse_posting
@@ -42,6 +42,12 @@ def test_skill_variants_merge_and_count_once_per_posting():
                    PostingExtraction(posting_id="2", skills=["postgre sql", "DBT"])]
     assert canonical("postgres") == "PostgreSQL"
     assert count_skills(extractions) == [("dbt", ["1", "2"]), ("PostgreSQL", ["1", "2"])]
+
+
+def test_skills_must_appear_in_the_advert():
+    text = "Postgres, Node.js and C++ needed. Good communication."
+    assert mentioned("PostgreSQL", text) and mentioned("nodejs", text) and mentioned("C++", text)
+    assert not mentioned("C", text) and not mentioned("Go", text) and not mentioned("Python", text)
 
 
 def test_numbers_in_ignores_product_names():
