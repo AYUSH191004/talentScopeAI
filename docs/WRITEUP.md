@@ -19,12 +19,12 @@ A resumed node restarts from its first line, so the pause sits in its own node: 
 ## Failure modes
 
 - **Skills are badly undercounted.** The API returns snippets of at most 500 characters. In a live check only 7 of 57 "data analyst" snippets mentioned SQL at all. The ranking is indicative; the percentages are not market shares.
-- **Search is loose.** For Data Analyst in Bangalore, 77 of 281 fetched postings were judged relevant. The outlook's advert count comes from the search, before that screen.
+- **Search is loose.** For Data Analyst in Bangalore, only 75 of 244 fetched postings were judged relevant in the sample run. The outlook's advert count comes from the search, before that screen.
 - **The outlook is weak.** It uses demand signals only, with fixed thresholds that do not scale with market size. A large city will tend to look harder to hire in than a small one.
 - **The advert count is rough.** It is Adzuna's match count for the requested title alone, before relevance screening, and ignores title variants.
 - **Wording can still mislead.** Numbers are verified but meaning is not: a sentence could attach a correct figure to the wrong claim.
 - **Title-only relevance** lets through mislabelled adverts and drops unusual titles.
-- **Pay can be thin.** Only 7 of 77 Bangalore postings stated usable pay. In Austin, Adzuna's own salary estimates (which are excluded) far outnumbered stated salaries. The period of a figure sometimes has to be inferred from its size.
+- **Pay can be thin.** Only 8 of 75 Bangalore postings stated usable pay. In Austin, Adzuna's own salary estimates (which are excluded) far outnumbered stated salaries. The period of a figure sometimes has to be inferred from its size.
 - **Automated tests are offline.** They use a fake model and API, so they verify control flow and arithmetic, not prompt quality. Prompt behaviour has only been checked by reading the two sample runs.
 - **Free-tier limits shaped the model choice.** A larger model allowed only 20 requests a day and the newest one returned 503 under load, so the agent defaults to Flash-Lite. A batch that fails on both models is skipped and reported.
 
