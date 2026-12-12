@@ -9,3 +9,5 @@ runs/
 .streamlit/secrets.toml
 # Assessment material must never be committed
 *.pdf
+mailmap.txt
+repo-backup
