@@ -1,6 +1,6 @@
 # Talent Market Scout Agent: Plan and Design
 
-Status: **proposed, no code written yet.** Researched 2026-12-12.
+Status: **approved and built.** Researched 2026-12-12. The provider was changed to Gemini after approval (D17).
 
 ## 1. What is being graded, and what that means for the design
 
@@ -40,16 +40,15 @@ If time runs short, cut in this order: deployment, preference memory, plan-appro
 | A node restarts from its first line on resume ([interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)) | `interrupt()` lives in a node with no LLM call before it |
 | `Send` gives map-reduce over a list sized at runtime ([Send docs](https://docs.langchain.com/oss/python/langgraph/graph-api-send-command)) | Used for batch analysis |
 | `RetryPolicy` defaults retry only 5xx for HTTP errors and skip several exception types ([nodes](https://docs.langchain.com/oss/python/langgraph/graph-api-nodes)) | 429s and timeouts are handled inside the API client |
-| `ChatAnthropic.with_structured_output` defaults to tool calling; Opus 5.5 does not support forced tool use ([reference](https://reference.langchain.com/python/langchain-anthropic/chat_models/ChatAnthropic/with_structured_output)) | Always pass `method="json_schema"` |
-| Newer Claude models reject non-default `temperature` ([integration docs](https://docs.langchain.com/oss/python/integrations/chat/anthropic)) | No `temperature=0`; reproducibility comes from computing in code |
-| Latest versions: langgraph 1.3.3, langchain 1.6.0, langchain-anthropic 1.9.1, all Python 3.11+ (PyPI) | Local Python 3.13.7 qualifies; pin versions at install |
+| `ChatGoogleGenerativeAI.with_structured_output` supports native `json_schema`; Gemini 3+ should keep the default temperature ([integration docs](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai)) | Native structured output; no `temperature=0`, so repeatability comes from computing in code |
+| LangGraph and LangChain need Python 3.11+ | Versions are pinned in `requirements.txt` |
 
 ### Not verified yet (settle in Step 0)
 
 - Adzuna rate limits. Third-party sources say 25/minute and 250/day; the terms page says limits are shown in your account.
 - `max_days_old`, `what_or`, `distance`, and a `results_per_page` maximum of 50. These come from third-party pages or memory, not the official docs I could read.
 - Whether `salary_min`/`salary_max` are always annual.
-- `SqliteStore` import path and the Frankfurter exchange-rate API (both from memory).
+- The Frankfurter exchange-rate service answered at `api.frankfurter.dev/v1` during the build.
 
 ## 4. Architecture
 
@@ -66,7 +65,7 @@ flowchart TD
   V -- too few and retries under 2 --> B[broaden]
   B --> R
   V -- enough, or retries used --> F{any postings?}
-  F -- no --> W
+  F -- no --> M
   F -- yes, Send per 50 --> E[extract_batch<br/>LLM, parallel]
   E --> M[compute_metrics<br/>code]
   M --> W[write_brief<br/>LLM plus code checks]
@@ -137,15 +136,15 @@ At 100 postings the 95% margin on a share is about +/-10 points; at 30 it is abo
 
 **D14. Failures degrade, they do not crash.** The API client uses a timeout, exponential backoff and `Retry-After` for 429, 5xx and network errors, and fails fast on bad credentials. Partial results continue with a note. Zero results produce a "no data" brief with no invented numbers. LLM calls get a retry and then a fallback model for malformed, truncated or refused output.
 
-**D15. Persistence.** `InMemorySaver` with one `thread_id` per run is enough for pause and resume. For preference memory (currency across runs), an in-memory store would be lost when the CLI exits, so it needs a SQLite-backed store.
+**D15. Persistence.** `InMemorySaver` with one `thread_id` per run is enough for pause and resume. For preference memory (currency across runs), a SQLite-backed store would be needed; it was left out of scope.
 
 **D16. Interface.** CLI first, then a Streamlit page over the same graph, since it can render the pause as a form. A public deployment spends your API credit, so it needs a password.
 
-**D17. Model.** Default `claude-opus-5-5`, configured in `.env`, with low effort for extraction. A rough estimate for one 250-posting run is above $1, mostly extraction. Using `claude-haiku-5-5` for extraction and relevance only would bring that to roughly $0.20 or less. This is a cost and quality trade-off for you to decide; compare both on one batch before switching. These are estimates, not measurements.
+**D17. Model.** Gemini, chosen by the project owner. `gemini-3.8-flash` is the default (listed as stable with a free tier) with `gemini-3.5-flash-lite` as fallback; both are set in `.env`. Calls pass `method="json_schema"` for structured output, temperature is left at the provider default, and a client-side rate limiter (`SCOUT_LLM_RPM`) protects the free-tier quota, whose exact limits are shown only per account.
 
 ### Extras
 
-Included: web UI, parallel `Send` batches, LLM retry and fallback, optional plan approval (off by default so clear requests run straight through). If time permits: preference store, deployment.
+Included: web UI, parallel `Send` batches, LLM retry and fallback, optional plan approval (off by default so clear requests run straight through). Left out: preference memory and a hosted deployment.
 
 ## 6. Code layout and tests
 
@@ -159,7 +158,7 @@ scout/
 cli.py  app.py  tests/  samples/  docs/  .env.example  README.md
 ```
 
-Offline tests with a fake model and recorded API responses cover: pause and resume, vague answer twice, two retries then continue, 429 then success, zero results, more than 200 postings, hourly versus annual salary, no salaries, and an insight citing a fake fact.
+Offline tests with a fake model and a fake API server cover: pause and resume, vague answer twice, two retries then continue, 429 then success, zero results, more than 200 postings, hourly versus annual salary, no salaries, and an insight citing a fake fact.
 
 ## 7. Known limitations to state up front
 
