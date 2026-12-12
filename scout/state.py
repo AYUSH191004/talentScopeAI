@@ -32,6 +32,7 @@ class ScoutState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]  # tool-call conversation only
     postings: Annotated[dict[str, Posting], merge_dicts]  # accumulates across retries
     api_total: int  # adverts Adzuna matched for the requested title
+    search_round: int  # model turns in the current attempt
     searches: Annotated[list[str], operator.add]  # log of queries for run notes
     relevant_ids: list[str]  # the analysis set
     retries: int  # broadening attempts used

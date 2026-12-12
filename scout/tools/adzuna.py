@@ -124,33 +124,36 @@ class AdzunaClient:
         return postings[:limit], total, None
 
 
-def make_search_tool(client: AdzunaClient, country: str, limit_per_call: int):
-    """Build the tool. Country and page size come from the plan, not from the model."""
+def describe_query(title: str, place: str, max_days_old: int, distance_km: int | None) -> str:
+    radius = f", within {distance_km} km" if distance_km else ""
+    return f"'{title}' in {place} (last {max_days_old} days{radius})"
+
+
+def make_search_tool(client: AdzunaClient, country: str, limit_per_call: int,
+                     location: str = "", distance_km: int | None = None):
+    """Build the tool. The model picks title and date window; the plan fixes the area."""
 
     @tool(response_format="content_and_artifact")
-    def search_jobs(title: str, location: str = "", max_days_old: int = 60,
-                    distance_km: int | None = None) -> tuple[str, dict]:
-        """Search real job postings.
+    def search_jobs(title: str, max_days_old: int = 60) -> tuple[str, dict]:
+        """Search real job postings in the planned location.
 
         Args:
             title: job title to search for.
-            location: city or region; empty for the whole country.
             max_days_old: only postings newer than this many days.
-            distance_km: search radius around the location.
         """
-        query = f"'{title}' in {location or country.upper()} (last {max_days_old} days)"
+        query = describe_query(title, location or country.upper(), max_days_old, distance_km)
         try:
             postings, total, warning = client.search(
                 country, title, location, max_days_old, limit_per_call, distance_km
             )
         except AdzunaError as exc:
-            return f"Search failed for {query}: {exc}", {
-                "query": query, "postings": [], "total": 0,
-                "error": str(exc), "fatal": exc.fatal,
-            }
-        return f"{query}: {total} matches, fetched {len(postings)}", {
-            "query": query, "postings": postings, "total": total,
-            "error": warning, "fatal": False,
+            message = f"Search failed for {query}: {exc}"
+            return message, {"log": message, "postings": [], "total": 0,
+                             "error": str(exc), "fatal": exc.fatal}
+        log = f"{query}: {total} matches, fetched {len(postings)}"
+        examples = list(dict.fromkeys(p.title for p in postings))[:8]
+        return f"{log}; example titles: {examples}", {
+            "log": log, "postings": postings, "total": total, "error": warning, "fatal": False,
         }
 
     return search_jobs

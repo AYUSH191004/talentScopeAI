@@ -25,6 +25,8 @@ class FakeLLM:
         self.brief = brief
         self.tool_calls = tool_calls
         self.calls: list[str] = []
+        self.search_payloads: list[dict] = []
+        self.second_round: list[dict] = []  # tool args to request after round 1
 
     def structured(self, schema, system, user):
         name = schema.__name__
@@ -53,10 +55,13 @@ class FakeLLM:
         self.calls.append("with_tools")
         if not self.tool_calls:
             return AIMessage("I will not call tools")
-        plan = json.loads(user)["plan"]
-        return AIMessage(content="", tool_calls=[
-            {"name": tools[0].name, "args": {"title": title}, "id": f"call-{i}"}
-            for i, title in enumerate(plan["titles"])])
+        payload = json.loads(user)
+        self.search_payloads.append(payload)
+        wanted = ([{"title": t} for t in payload["plan"]["titles"]]
+                  if payload["round"] == 1 else self.second_round)
+        return AIMessage(content="DONE" if not wanted else "", tool_calls=[
+            {"name": tools[0].name, "args": args, "id": f"call-{payload['round']}-{i}"}
+            for i, args in enumerate(wanted)])
 
 
 def advert(i: int, **overrides) -> dict:

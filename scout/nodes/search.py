@@ -2,17 +2,19 @@
 import json
 import re
 
+from langchain_core.messages import ToolMessage
+
 from langgraph.types import Send, interrupt
 
 from .. import prompts
 from ..config import (
     BATCH_SIZE, BROADENED_DAYS, BROADENED_RADIUS_KM, COUNTRIES, INITIAL_DAYS, MAX_RETRIES,
-    MAX_SEARCH_CALLS, MIN_RELEVANT, TARGET_POSTINGS,
+    MAX_SEARCH_CALLS, MAX_SEARCH_ROUNDS, MIN_DAYS, MIN_RELEVANT, TARGET_POSTINGS,
 )
 from ..llm import LLMError
 from ..schemas import ApiError, Posting, RelevantTitles, SearchPlan, TitleVariants
 from ..state import ScoutState
-from ..tools.adzuna import PAGE_SIZE, make_search_tool
+from ..tools.adzuna import PAGE_SIZE, describe_query, make_search_tool
 
 TITLES_PER_SCREEN = 100
 
@@ -46,7 +48,7 @@ def make_plan_node(llm):
             max_days_old=INITIAL_DAYS, seniority=request.seniority,
             work_mode=request.work_mode, target=TARGET_POSTINGS,
         )
-        return {"plan": plan, "errors": errors}
+        return {"plan": plan, "errors": errors, "search_round": 0}
 
     return plan_search
 
@@ -74,19 +76,49 @@ def approve_plan(state: ScoutState) -> dict:
 
 
 def make_search_agent_node(llm, client):
+    """The model chooses the searches. In round 2 it has seen what round 1 returned."""
+
     def search_agent(state: ScoutState) -> dict:
-        plan = state["plan"]
+        plan, round_no = state["plan"], state.get("search_round", 0) + 1
         if plan.country_code not in COUNTRIES:
-            return {}
-        search_tool = make_search_tool(client, plan.country_code, plan.target)
-        payload = {"plan": plan.model_dump(exclude_none=True), "attempt": state.get("retries", 0) + 1}
+            return {"search_round": round_no}
+        payload = {
+            "plan": plan.model_dump(exclude_none=True),
+            "requested_title": plan.titles[0],
+            "approved_by_user": bool(state.get("approve_plan")),
+            "attempt": state.get("retries", 0) + 1,
+            "round": round_no,
+            "postings_collected": len(state.get("postings", {})),
+            "results_so_far": [m.content for m in state.get("messages", [])
+                               if isinstance(m, ToolMessage)],
+        }
+        tool = make_search_tool(client, plan.country_code, plan.target)
         try:
-            message = llm.with_tools([search_tool], prompts.SEARCH, json.dumps(payload))
+            message = llm.with_tools([tool], prompts.SEARCH, json.dumps(payload))
         except LLMError as exc:
-            return {"errors": [ApiError(stage="search_agent", message=str(exc))]}
-        return {"messages": [message]}
+            return {"search_round": round_no,
+                    "errors": [ApiError(stage="search_agent", message=str(exc))]}
+        return {"messages": [message], "search_round": round_no}
 
     return search_agent
+
+
+def _model_calls(state: ScoutState) -> list[dict]:
+    messages = state.get("messages", [])
+    calls = getattr(messages[-1], "tool_calls", None) if messages else None
+    return [c for c in calls or [] if c["name"] == "search_jobs"][:MAX_SEARCH_CALLS]
+
+
+def route_after_search_agent(state: ScoutState) -> str:
+    """Round 1 always searches; later the model may simply stop."""
+    return "run_tools" if state["search_round"] == 1 or _model_calls(state) else "screen_relevance"
+
+
+def route_after_tools(state: ScoutState) -> str:
+    hopeless = any(e.fatal for e in state.get("errors", []))
+    if state["search_round"] < MAX_SEARCH_ROUNDS and not hopeless:
+        return "search_agent"
+    return "screen_relevance"
 
 
 def _fingerprint(p: Posting) -> str:
@@ -94,6 +126,8 @@ def _fingerprint(p: Posting) -> str:
 
 
 def make_run_tools_node(client):
+    """Execute the model's tool calls within the limits of the plan."""
+
     def run_tools(state: ScoutState) -> dict:
         plan = state["plan"]
         if plan.country_code not in COUNTRIES:
@@ -101,36 +135,48 @@ def make_run_tools_node(client):
                 stage="search", fatal=True,
                 message=f"Adzuna does not cover country code '{plan.country_code or '?'}'.")]}
 
-        messages = state.get("messages", [])
-        last = messages[-1] if messages else None
-        calls = [c for c in getattr(last, "tool_calls", None) or [] if c["name"] == "search_jobs"]
-        # Only use the newest AI message, and only if it has not been executed yet.
-        calls = calls[:MAX_SEARCH_CALLS] or [
-            {"name": "search_jobs", "id": f"planned-{i}", "type": "tool_call",
-             "args": {"title": title}}
-            for i, title in enumerate(plan.titles)]
+        def planned(title, i):
+            return {"name": "search_jobs", "id": f"planned-{i}", "type": "tool_call",
+                    "args": {"title": title}}
 
+        primary = plan.titles[0].lower()
+        calls = _model_calls(state)
+        if state.get("search_round", 1) == 1:
+            if not calls:  # the model made no tool call: follow the plan
+                calls = [planned(t, i) for i, t in enumerate(plan.titles)]
+            elif not any(str(c["args"].get("title", "")).lower() == primary for c in calls):
+                calls = [planned(plan.titles[0], 0)] + calls[:MAX_SEARCH_CALLS - 1]
+
+        approved = {t.lower() for t in plan.titles} if state.get("approve_plan") else None
         existing = state.get("postings", {})
         ids, prints = set(existing), {_fingerprint(p) for p in existing.values()}
+        done = list(state.get("searches", []))
         new, tool_messages, searches, errors = {}, [], [], []
         total = state.get("api_total", 0)
-        # Demand is measured on the requested title only; broader variants would inflate it.
-        primary = plan.titles[0].lower()
-        calls.sort(key=lambda c: str(c["args"].get("title", "")).lower() != primary)
 
-        for index, call in enumerate(calls):
-            args = dict(call["args"])
-            # The plan, not the model, controls location and date window.
-            args.update(location=plan.location, max_days_old=plan.max_days_old,
-                        distance_km=plan.distance_km)
-            # Ask for what is still missing; every variant gets at least one page.
+        for call in calls:
+            title = str(call["args"].get("title", "")).strip()
+            if not title or (approved and title.lower() not in approved):
+                continue
+            # The model may narrow the window; the requested title keeps the plan's.
+            days = plan.max_days_old
+            asked = str(call["args"].get("max_days_old", ""))
+            if title.lower() != primary and asked.isdigit():
+                days = min(max(int(asked), MIN_DAYS), plan.max_days_old)
+            query = describe_query(title, plan.location or plan.country_code.upper(), days,
+                                   plan.distance_km)
+            if any(line.startswith(f"{query}:") for line in done + searches):
+                continue  # already searched: do not spend quota twice
+
+            # Ask for what is still missing; every search gets at least one page.
             limit = max(plan.target - len(ids), PAGE_SIZE)
-            tool = make_search_tool(client, plan.country_code, limit)
-            message = tool.invoke({**call, "args": args})
+            tool = make_search_tool(client, plan.country_code, limit, plan.location,
+                                    plan.distance_km)
+            message = tool.invoke({**call, "args": {"title": title, "max_days_old": days}})
             tool_messages.append(message)
             result = message.artifact
-            searches.append(message.content)
-            if index == 0:
+            searches.append(result["log"])
+            if title.lower() == primary:  # variants would inflate the demand figure
                 total = max(total, result["total"])
             if result["error"]:
                 errors.append(ApiError(stage="search", message=result["error"],
@@ -144,10 +190,8 @@ def make_run_tools_node(client):
                     prints.add(mark)
                     new[posting.id] = posting
 
-        update = {"postings": new, "api_total": total, "searches": searches, "errors": errors}
-        if messages and getattr(last, "tool_calls", None):
-            update["messages"] = tool_messages
-        return update
+        return {"postings": new, "api_total": total, "searches": searches, "errors": errors,
+                "messages": tool_messages}
 
     return run_tools
 
@@ -206,7 +250,7 @@ def make_broaden_node(llm):
             else:
                 note = "Retry 2: removed the seniority filter."
         return {"plan": plan.model_copy(update=update), "retries": attempt,
-                "widened": state.get("widened", False) or widened,
+                "widened": state.get("widened", False) or widened, "search_round": 0,
                 "assumptions": [note], "errors": errors}
 
     return broaden

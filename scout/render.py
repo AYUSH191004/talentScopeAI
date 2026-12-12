@@ -4,6 +4,15 @@ from pathlib import Path
 from .schemas import MarketBrief
 
 
+def _links(posting_ids: list[str], sources: dict[str, str], limit: int = 3) -> str:
+    """Numbered links to a few adverts behind a finding; the JSON lists them all."""
+    urls = [sources.get(i, "") for i in posting_ids]
+    # Advert data is external, so only plain web links are rendered.
+    urls = [u for u in urls if u.startswith(("https://", "http://"))][:limit]
+    return " ".join(f"[{n}]({u.replace(')', '%29').replace('|', '%7C')})"
+                    for n, u in enumerate(urls, 1))
+
+
 def to_markdown(brief: MarketBrief) -> str:
     rec, outlook, notes = brief.recommendations, brief.hiring_outlook, brief.run_notes
     lines = [
@@ -12,9 +21,11 @@ def to_markdown(brief: MarketBrief) -> str:
         "", "## Summary", brief.summary,
         "", "## Hiring outlook",
         f"**{outlook.rating}** ({outlook.confidence} confidence). {outlook.reason}",
-        "", "## Insights", "", "| Finding | Confidence | Postings |", "|---|---|---|",
+        "", "## Insights", "", "| Finding | Confidence | Postings | Example adverts |",
+        "|---|---|---|---|",
     ]
-    lines += [f"| {i.text.replace('|', '/')} | {i.confidence} | {i.postings} |" for i in brief.insights]
+    lines += [f"| {i.text.replace('|', '/')} | {i.confidence} | {i.postings} | "
+              f"{_links(i.posting_ids, brief.sources)} |" for i in brief.insights]
     lines += [
         "", "## Recommendations",
         f"- **Job title:** {rec.job_title}",

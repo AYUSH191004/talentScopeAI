@@ -9,8 +9,8 @@ A human-in-the-loop agent built with LangGraph and LangChain. Give it a role and
 Requires Python 3.11 or newer.
 
 ```bash
-git clone <this-repo-url>
-cd <repo-folder>
+git clone https://github.com/AYUSH191004/talentScopeAI.git
+cd talentScopeAI
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -59,7 +59,9 @@ flowchart TD
   plan_search -.-> search_agent
   approve_plan --> search_agent
   search_agent --> run_tools
-  run_tools --> screen_relevance
+  search_agent -. no more searches .-> screen_relevance
+  run_tools -. results back to model .-> search_agent
+  run_tools -.-> screen_relevance
   screen_relevance -. too few, retries left .-> broaden
   broaden --> search_agent
   screen_relevance -. Send, batches of 50 .-> extract_batch
@@ -75,8 +77,8 @@ flowchart TD
 | `ask_user` | no | `interrupt()` and record answers |
 | `plan_search` | yes | Title variants, location, date window, target |
 | `approve_plan` | no | Optional `interrupt()` to edit the plan |
-| `search_agent` | yes, with `search_jobs` bound | Decide which searches to call |
-| `run_tools` | no | Execute the calls, deduplicate |
+| `search_agent` | yes, with `search_jobs` bound | Choose titles and date window; after seeing results, search again or stop |
+| `run_tools` | no | Execute the calls within the plan's limits, deduplicate |
 | `screen_relevance` | yes | Keep titles that match the role |
 | `broaden` | yes (first retry) | Widen dates and titles, then area |
 | `extract_batch` | yes, in parallel | Skills and pay period per posting |
@@ -93,9 +95,9 @@ Code map: [`scout/graph.py`](scout/graph.py) (wiring, start here), [`scout/state
 | Medium | 30 to 99 | 15+ salaries |
 | Low | under 30 | anything less |
 
-Skill shares are capped at Medium (adverts are truncated), and a skill seen in fewer than 5 postings is Low. Widening the location drops tags by one level.
+Skills asked for in fewer than 3 postings are left out. Skill shares are capped at Medium (adverts are truncated), and a skill seen in fewer than 5 postings is Low. Widening the location drops tags by one level.
 
-The outlook counts three demand signals: 500+ matching adverts, 35%+ of adverts older than 30 days, and 50+ distinct employers. None is **Favourable**, one is **Competitive**, two or more is **Hard to fill**.
+The outlook counts three demand signals: 500+ matching adverts, 35%+ of adverts older than 30 days, and 50+ distinct employers. None is **Favourable**, one is **Competitive**, two or more is **Hard to fill**. A signal within 10% of its threshold drops the confidence to Low.
 
 ## Known limitations
 

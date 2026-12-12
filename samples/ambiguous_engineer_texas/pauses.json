@@ -3,8 +3,8 @@
     "asked": {
       "type": "clarify",
       "questions": [
-        "What specific type of engineer are you looking for (e.g., Software Engineer, Mechanical Engineer, Civil Engineer)?",
-        "Which city or specific area in Texas would you like to search in?"
+        "What specific type of engineer are you looking for, such as Software, Mechanical, or Civil?",
+        "Which city in Texas would you like to search in?"
       ]
     },
     "reply": [

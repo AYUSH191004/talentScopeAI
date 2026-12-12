@@ -3,6 +3,7 @@ import httpx
 
 from cli import run
 from scout.llm import LLMError
+from scout.render import to_markdown
 from scout.schemas import BriefDraft, InsightDraft
 
 from .fakes import CLEAR, VAGUE, FakeAdzuna, FakeLLM, advert, graph_for, inputs
@@ -123,6 +124,42 @@ def test_broader_title_variants_do_not_inflate_demand():
     server = CountByTitle([advert(i) for i in range(40)])
     result, _ = run(graph_for(FakeLLM(), server), inputs(), no_pause)
     assert result["api_total"] == 100
+
+
+def test_model_sees_results_and_can_search_again():
+    server, llm = FakeAdzuna([advert(i) for i in range(40)]), FakeLLM()
+    llm.second_round = [{"title": "BI Analyst", "max_days_old": 3},
+                        {"title": "Data Analyst"}]  # already searched
+    result, _ = run(graph_for(llm, server), inputs(), no_pause)
+    first, second = llm.search_payloads
+    assert first["results_so_far"] == [] and "40 matches" in second["results_so_far"][0]
+    searched = [(r.url.params["what"], r.url.params["max_days_old"]) for r in server.requests]
+    assert ("BI Analyst", "7") in searched  # window clamped to the minimum
+    assert [s[0] for s in searched].count("Data Analyst") == 1  # no repeat search
+    assert result["api_total"] == 40
+
+
+def test_rare_skills_are_left_out():
+    server = FakeAdzuna([advert(i) for i in range(40)]
+                        + [advert(99, description="Cobol and SQL needed.")])
+
+    class OneOffSkill(FakeLLM):
+        def structured(self, schema, system, user):
+            out = super().structured(schema, system, user)
+            for item in getattr(out, "items", []):
+                if item.posting_id == "99":
+                    item.skills = ["Cobol", "SQL"]
+            return out
+
+    result, _ = run(graph_for(OneOffSkill(), server), inputs(), no_pause)
+    assert "Cobol" not in result["metrics"].top_skills
+    assert "SQL" in result["metrics"].top_skills
+
+
+def test_readable_brief_links_to_adverts():
+    result, _ = run(graph_for(FakeLLM(), FakeAdzuna([advert(i) for i in range(40)])),
+                    inputs(), no_pause)
+    assert "[1](https://example.test/" in to_markdown(result["brief"])
 
 
 def test_model_without_tool_calls_falls_back_to_the_plan():

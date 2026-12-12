@@ -9,10 +9,13 @@ MAX_RETRIES = 2  # broaden-and-refetch attempts
 MIN_RELEVANT = 30  # fewer relevant postings than this triggers broadening
 TARGET_POSTINGS = 250
 BATCH_SIZE = 50
+MIN_SKILL_POSTINGS = 3  # rarer skills are noise, not a finding
 INITIAL_DAYS = 60
 BROADENED_DAYS = 90
 BROADENED_RADIUS_KM = 100
-MAX_SEARCH_CALLS = 4  # tool calls honoured per attempt
+MAX_SEARCH_CALLS = 4  # tool calls honoured per round
+MAX_SEARCH_ROUNDS = 2  # the model sees round 1 results before deciding on more
+MIN_DAYS = 7  # narrowest date window the model may ask for
 
 # Country code -> currency, for the markets Adzuna covers.
 COUNTRIES = {

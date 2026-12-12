@@ -41,8 +41,11 @@ def build_graph(llm, jobs_client, rate_provider=fetch_rate, checkpointer=None):
     g.add_conditional_edges("plan_search", search.route_after_plan,
                             ["approve_plan", "search_agent"])
     g.add_edge("approve_plan", "search_agent")
-    g.add_edge("search_agent", "run_tools")
-    g.add_edge("run_tools", "screen_relevance")
+    # Tool loop: the model may stop, or search again after seeing the results.
+    g.add_conditional_edges("search_agent", search.route_after_search_agent,
+                            ["run_tools", "screen_relevance"])
+    g.add_conditional_edges("run_tools", search.route_after_tools,
+                            ["search_agent", "screen_relevance"])
     # Decision 2: enough postings? Broaden, or fan out into batches.
     g.add_conditional_edges("screen_relevance", search.route_after_screen,
                             ["broaden", "extract_batch", "compute_metrics"])

@@ -23,6 +23,7 @@ ALIASES = {
     "CI/CD": ["ci/cd", "cicd"],
     "Go": ["go", "golang"],
     "C#": ["c#", "csharp"],
+    "C++": ["c++", "c/c++", "cpp"],
     "Tableau": ["tableau"],
 }
 

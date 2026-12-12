@@ -2,12 +2,12 @@
   "role": "Data Analyst",
   "location": "Bangalore",
   "generated_on": "2026-12-12",
-  "summary": "The talent market for Data Analyst in Bangalore shows moderate hiring activity with 75 relevant postings analysed from 292 matched adverts. Median advertised pay is INR 1,100,000 a year, though only 8 postings state usable pay.",
+  "summary": "Analysis of 61 relevant postings shows moderate hiring activity for Data Analyst roles in Bangalore. Pay is disclosed in 13% of postings with a median of INR 1,100,000 a year.",
   "insights": [
     {
-      "text": "Out of 292 matched adverts, 75 relevant postings were analysed.",
+      "text": "A total of 61 relevant postings were analysed after matching 294 adverts.",
       "confidence": "Medium",
-      "postings": 75,
+      "postings": 61,
       "fact_id": "demand.volume",
       "posting_ids": [
         "5955041425",
@@ -20,6 +20,7 @@
         "5982300432",
         "5964774530",
         "6000805227",
+        "6001461608",
         "5925676275",
         "5972408749",
         "5979238099",
@@ -51,46 +52,31 @@
         "5930114568",
         "5975254354",
         "5963084588",
-        "5964782207",
         "5963463980",
+        "5964782207",
         "5953983084",
         "5988869388",
         "5931482054",
         "5993508417",
         "5960011073",
+        "6001429083",
         "5967974292",
-        "5996926719",
         "5993596793",
         "5972595057",
         "5970562569",
-        "5987835937",
         "5986479610",
-        "5989786317",
         "5993356835",
         "5996255177",
-        "5940660093",
-        "5941181343",
-        "5959365261",
         "5984919007",
         "5985833675",
         "5965395340",
-        "5994272064",
-        "5983333916",
-        "5998119869",
-        "5989225267",
-        "5936315371",
-        "5989815714",
-        "5990446853",
-        "5961903010",
-        "5970521178",
-        "5996267281",
-        "5952701594"
+        "5994272064"
       ]
     },
     {
-      "text": "49% of postings are 14 days old or newer and 27% are older than 30 days.",
+      "text": "A share of 49% of postings are 14 days old or newer and 25% are older than 30 days.",
       "confidence": "Medium",
-      "postings": 75,
+      "postings": 61,
       "fact_id": "demand.recency",
       "posting_ids": [
         "5925676275",
@@ -101,19 +87,13 @@
         "5931827287",
         "5932384734",
         "5935580888",
-        "5936315371",
         "5939439819",
-        "5940660093",
-        "5941181343",
         "5945911691",
-        "5952701594",
         "5953983084",
         "5955041425",
         "5956638570",
         "5957706366",
-        "5959365261",
         "5960011073",
-        "5961903010",
         "5963084588",
         "5963463980",
         "5964494066",
@@ -122,7 +102,6 @@
         "5965395340",
         "5967974292",
         "5969568911",
-        "5970521178",
         "5970531286",
         "5970562569",
         "5972370915",
@@ -133,7 +112,6 @@
         "5979238099",
         "5982300432",
         "5983333533",
-        "5983333916",
         "5983734064",
         "5984919007",
         "5985833675",
@@ -142,14 +120,9 @@
         "5987233012",
         "5987239980",
         "5987462482",
-        "5987835937",
         "5988869388",
         "5988869393",
-        "5989225267",
         "5989783492",
-        "5989786317",
-        "5989815714",
-        "5990446853",
         "5990723811",
         "5991319463",
         "5993356835",
@@ -160,20 +133,19 @@
         "5995666089",
         "5996252513",
         "5996255177",
-        "5996267281",
         "5996767200",
-        "5996926719",
         "5997996462",
-        "5998119869",
         "6000804540",
         "6000805227",
-        "6000805333"
+        "6000805333",
+        "6001429083",
+        "6001461608"
       ]
     },
     {
-      "text": "66 employers are hiring; the most active are MiQ with 4, Eurofins GSC IT DC with 3, and Smiths Detection, Euromonitor, and HyrHub with 2 each.",
+      "text": "There are 54 employers hiring for this role.",
       "confidence": "Medium",
-      "postings": 13,
+      "postings": 11,
       "fact_id": "demand.employers",
       "posting_ids": [
         "5969568911",
@@ -186,13 +158,11 @@
         "5964494066",
         "5963084588",
         "5988869388",
-        "5993356835",
-        "5970521178",
-        "5996267281"
+        "5993356835"
       ]
     },
     {
-      "text": "8 of 75 postings state usable pay, representing 11% of the total.",
+      "text": "Only 8 of 61 postings, or 13%, state usable pay.",
       "confidence": "Medium",
       "postings": 8,
       "fact_id": "pay.disclosure",
@@ -208,7 +178,7 @@
       ]
     },
     {
-      "text": "Median advertised pay is INR 1,100,000 a year, with the middle 50% between 937,500 and 1,487,500 based on 8 salaries.",
+      "text": "Median advertised pay is INR 1,100,000 a year, with the middle 50% between 937,500 and 1,487,500.",
       "confidence": "Low",
       "postings": 8,
       "fact_id": "pay.range",
@@ -224,9 +194,9 @@
       ]
     },
     {
-      "text": "SQL is mentioned in 9 of 75 postings, which is 12%.",
+      "text": "SQL is mentioned in 8 of 61 postings, representing 13%.",
       "confidence": "Medium",
-      "postings": 9,
+      "postings": 8,
       "fact_id": "skill.sql",
       "posting_ids": [
         "5925676275",
@@ -236,94 +206,18 @@
         "5983734064",
         "5993596793",
         "5996767200",
-        "5998119869",
         "6000805227"
       ]
     },
     {
-      "text": "Python is mentioned in 4 of 75 postings, or 5%.",
+      "text": "Python is mentioned in 3 of 61 postings, representing 5%.",
       "confidence": "Low",
-      "postings": 4,
+      "postings": 3,
       "fact_id": "skill.python",
       "posting_ids": [
         "5925676275",
         "5993596793",
-        "5998119869",
         "6000805227"
-      ]
-    },
-    {
-      "text": "Power BI is mentioned in 2 of 75 postings, making up 3%.",
-      "confidence": "Low",
-      "postings": 2,
-      "fact_id": "skill.power_bi",
-      "posting_ids": [
-        "5983734064",
-        "5996767200"
-      ]
-    },
-    {
-      "text": "PySpark is mentioned in 2 of 75 postings, representing 3%.",
-      "confidence": "Low",
-      "postings": 2,
-      "fact_id": "skill.pyspark",
-      "posting_ids": [
-        "5998119869",
-        "6000805227"
-      ]
-    },
-    {
-      "text": "APIs is mentioned in 1 of 75 postings, which is 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.apis",
-      "posting_ids": [
-        "5927721438"
-      ]
-    },
-    {
-      "text": "AWS is mentioned in 1 of 75 postings, or 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.aws",
-      "posting_ids": [
-        "5998119869"
-      ]
-    },
-    {
-      "text": "Azure is mentioned in 1 of 75 postings, making up 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.azure",
-      "posting_ids": [
-        "5967974292"
-      ]
-    },
-    {
-      "text": "Databricks is mentioned in 1 of 75 postings, representing 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.databricks",
-      "posting_ids": [
-        "5972408749"
-      ]
-    },
-    {
-      "text": "DAX is mentioned in 1 of 75 postings, which is 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.dax",
-      "posting_ids": [
-        "5983734064"
-      ]
-    },
-    {
-      "text": "ERP is mentioned in 1 of 75 postings, or 1%.",
-      "confidence": "Low",
-      "postings": 1,
-      "fact_id": "skill.erp",
-      "posting_ids": [
-        "5969568911"
       ]
     }
   ],
@@ -332,28 +226,25 @@
     "salary_band": "INR 937,500 - 1,487,500 a year (median 1,100,000)",
     "lead_skills": [
       "SQL",
-      "Python",
-      "Power BI",
-      "PySpark",
-      "APIs"
+      "Python"
     ]
   },
   "hiring_outlook": {
     "rating": "Competitive",
-    "reason": "Demand-side estimate only: 66 employers competing.",
-    "confidence": "Medium"
+    "reason": "Demand-side estimate only: 54 employers competing. Borderline on employer count, so the rating could change.",
+    "confidence": "Low"
   },
   "run_notes": {
     "questions_and_answers": [],
-    "postings_fetched": 244,
-    "postings_analysed": 75,
+    "postings_fetched": 236,
+    "postings_analysed": 61,
     "searches": [
-      "'Data Analyst' in Bangalore (last 60 days): 292 matches, fetched 250",
-      "'Business Data Analyst' in Bangalore (last 60 days): 85 matches, fetched 50",
-      "'Data Analytics Specialist' in Bangalore (last 60 days): 11 matches, fetched 11"
+      "'Data Analyst' in Bangalore (last 60 days): 294 matches, fetched 250"
     ],
     "assumptions": [
+      "Inferred country is India based on Bangalore.",
       "Hourly pay is annualised at 2,080 hours, daily at 260 days, monthly x12.",
+      "Skills asked for in fewer than 3 postings are left out.",
       "Job adverts from the search API are truncated, so skill shares are undercounts."
     ],
     "problems": []
@@ -367,19 +258,13 @@
     "5931827287": "https://www.adzuna.in/details/5931827287",
     "5932384734": "https://www.adzuna.in/details/5932384734",
     "5935580888": "https://www.adzuna.in/details/5935580888",
-    "5936315371": "https://www.adzuna.in/details/5936315371",
     "5939439819": "https://www.adzuna.in/details/5939439819",
-    "5940660093": "https://www.adzuna.in/details/5940660093",
-    "5941181343": "https://www.adzuna.in/details/5941181343",
     "5945911691": "https://www.adzuna.in/details/5945911691",
-    "5952701594": "https://www.adzuna.in/details/5952701594",
     "5953983084": "https://www.adzuna.in/details/5953983084",
     "5955041425": "https://www.adzuna.in/details/5955041425",
     "5956638570": "https://www.adzuna.in/details/5956638570",
     "5957706366": "https://www.adzuna.in/details/5957706366",
-    "5959365261": "https://www.adzuna.in/details/5959365261",
     "5960011073": "https://www.adzuna.in/details/5960011073",
-    "5961903010": "https://www.adzuna.in/details/5961903010",
     "5963084588": "https://www.adzuna.in/details/5963084588",
     "5963463980": "https://www.adzuna.in/details/5963463980",
     "5964494066": "https://www.adzuna.in/details/5964494066",
@@ -388,7 +273,6 @@
     "5965395340": "https://www.adzuna.in/details/5965395340",
     "5967974292": "https://www.adzuna.in/details/5967974292",
     "5969568911": "https://www.adzuna.in/details/5969568911",
-    "5970521178": "https://www.adzuna.in/details/5970521178",
     "5970531286": "https://www.adzuna.in/details/5970531286",
     "5970562569": "https://www.adzuna.in/details/5970562569",
     "5972370915": "https://www.adzuna.in/details/5972370915",
@@ -399,7 +283,6 @@
     "5979238099": "https://www.adzuna.in/details/5979238099",
     "5982300432": "https://www.adzuna.in/details/5982300432",
     "5983333533": "https://www.adzuna.in/details/5983333533",
-    "5983333916": "https://www.adzuna.in/details/5983333916",
     "5983734064": "https://www.adzuna.in/details/5983734064",
     "5984919007": "https://www.adzuna.in/details/5984919007",
     "5985833675": "https://www.adzuna.in/details/5985833675",
@@ -408,14 +291,9 @@
     "5987233012": "https://www.adzuna.in/details/5987233012",
     "5987239980": "https://www.adzuna.in/details/5987239980",
     "5987462482": "https://www.adzuna.in/details/5987462482",
-    "5987835937": "https://www.adzuna.in/details/5987835937",
     "5988869388": "https://www.adzuna.in/details/5988869388",
     "5988869393": "https://www.adzuna.in/details/5988869393",
-    "5989225267": "https://www.adzuna.in/details/5989225267",
     "5989783492": "https://www.adzuna.in/details/5989783492",
-    "5989786317": "https://www.adzuna.in/details/5989786317",
-    "5989815714": "https://www.adzuna.in/details/5989815714",
-    "5990446853": "https://www.adzuna.in/details/5990446853",
     "5990723811": "https://www.adzuna.in/details/5990723811",
     "5991319463": "https://www.adzuna.in/details/5991319463",
     "5993356835": "https://www.adzuna.in/details/5993356835",
@@ -426,14 +304,13 @@
     "5995666089": "https://www.adzuna.in/details/5995666089",
     "5996252513": "https://www.adzuna.in/details/5996252513",
     "5996255177": "https://www.adzuna.in/details/5996255177",
-    "5996267281": "https://www.adzuna.in/details/5996267281",
     "5996767200": "https://www.adzuna.in/details/5996767200",
-    "5996926719": "https://www.adzuna.in/details/5996926719",
     "5997996462": "https://www.adzuna.in/details/5997996462",
-    "5998119869": "https://www.adzuna.in/details/5998119869",
     "6000804540": "https://www.adzuna.in/details/6000804540",
     "6000805227": "https://www.adzuna.in/details/6000805227",
-    "6000805333": "https://www.adzuna.in/details/6000805333"
+    "6000805333": "https://www.adzuna.in/details/6000805333",
+    "6001429083": "https://www.adzuna.in/details/6001429083",
+    "6001461608": "https://www.adzuna.in/details/6001461608"
   },
   "attribution": "Job and salary data: The Adzuna API (adzuna.com). Prototype, not for commercial use."
 }

@@ -6,10 +6,11 @@ from dotenv import dotenv_values
 
 from scout.config import Settings
 from scout.llm import GeminiLLM
+from scout.metrics.build import _set_outlook
 from scout.metrics.salary import annualise, salary_points
 from scout.metrics.skills import canonical, count_skills, mentioned
 from scout.nodes.brief import numbers_in
-from scout.schemas import Posting, PostingExtraction
+from scout.schemas import Metrics, Posting, PostingExtraction
 from scout.tools.adzuna import AdzunaError, parse_posting
 
 from .fakes import FakeAdzuna, advert
@@ -43,7 +44,7 @@ def test_predicted_and_missing_salaries_are_excluded():
 def test_skill_variants_merge_and_count_once_per_posting():
     extractions = [PostingExtraction(posting_id="1", skills=["Postgres", "PostgreSQL", "dbt"]),
                    PostingExtraction(posting_id="2", skills=["postgre sql", "DBT"])]
-    assert canonical("postgres") == "PostgreSQL"
+    assert canonical("postgres") == "PostgreSQL" and canonical("C/C++") == "C++"
     assert count_skills(extractions) == [("dbt", ["1", "2"]), ("PostgreSQL", ["1", "2"])]
 
 
@@ -102,6 +103,14 @@ def test_real_model_wrapper_builds_its_chains():
     llm = GeminiLLM(Settings("fake", "a", "b", "gemini-3.8-flash", "gemini-3.5-flash-lite", 10, 0))
     for model in llm._models:
         model.with_structured_output(PostingExtraction, method="json_schema")
+
+
+@pytest.mark.parametrize("employers, rating, confidence", [
+    (49, "Favourable", "Low"), (50, "Competitive", "Low"), (20, "Favourable", "Medium")])
+def test_outlook_flags_near_threshold_ratings(employers, rating, confidence):
+    metrics = Metrics(analysed=60)
+    _set_outlook(metrics, api_total=200, stale_share=0.2, employers=employers, widened=False)
+    assert (metrics.outlook, metrics.outlook_confidence) == (rating, confidence)
 
 
 def test_env_template_holds_no_secrets():

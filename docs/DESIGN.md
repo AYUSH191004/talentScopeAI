@@ -61,6 +61,8 @@ flowchart TD
   P -. optional approval pause .-> R
   P --> R[search_agent<br/>LLM with bound tool]
   R --> T[run_tools<br/>fetch and dedupe]
+  R -. no more searches .-> V
+  T -. results back, once .-> R
   T --> V[screen_relevance<br/>LLM on titles]
   V -- too few and retries under 2 --> B[broaden]
   B --> R
@@ -86,6 +88,7 @@ flowchart TD
 | `postings` | `dict[id, Posting]`, merge reducer | `run_tools` | Accumulates across retries without duplicates |
 | `api_total` | `int` | `run_tools` | Total matches Adzuna reports, a demand signal |
 | `relevant_ids` | `list[str]` | `screen_relevance` | The analysis set |
+| `search_round` | `int` | `search_agent` | Bounds the model to two rounds of searches |
 | `retries` | `int` | `broaden` | Enforces the limit of two |
 | `errors` | `list[ApiError]`, append | `run_tools`, `extract_batch` | Degraded runs are disclosed |
 | `extractions` | `list[Extraction]`, append | `extract_batch` | Parallel-safe map output |
@@ -102,15 +105,15 @@ flowchart TD
 
 **D4. What counts as ambiguous.** Ask only when the answer would change the search: a broad role family ("Engineer"), a location that is a state or an ambiguous name ("Texas"), or a location with no identifiable country. Do not ask about optional details such as seniority. A clear request must go straight through.
 
-**D5. The model chooses the query, code executes it.** `search_jobs` is a `@tool` whose arguments are title, location and date window. The model may issue several calls for title variants. The tool handles pagination, retries and dedupe, and returns a short summary to the model while the postings go to state. This keeps tool calling real without filling the context with raw job data. If the model returns no tool call, code runs the plan directly.
+**D5. The model decides the searches, code sets the limits.** `search_jobs` is a `@tool` whose arguments are title and date window. In round 1 the model picks which titles to search. It then sees match counts and example titles, and in round 2 either searches again or stops. Code keeps the guarantees: the plan fixes the location and radius, the requested title is always searched with the full window (it is the demand figure), a narrower window is bounded at 7 days, repeat queries are skipped, at most 4 calls per round and 2 rounds. Postings go to state, not into the model's context. If the model makes no call in round 1, code runs the plan.
 
 **D6. Screen relevance before counting "enough".** Keyword search returns noise, so a raw count overstates coverage. The model labels unique titles only, which is cheap. Starting thresholds: target 250, minimum 30 relevant.
 
-**D7. Broadening follows a fixed ladder.** Retry 1 widens the date window and adds title variants. Retry 2 widens the location (radius, then region) and drops the seniority filter. Fixed steps are explainable, and each change is written to the run notes.
+**D7. Broadening follows a fixed ladder.** Retry 1 widens the date window and adds title variants. Retry 2 searches a 100 km radius around the location and drops the seniority filter; for a whole-country search only the filter changes. Fixed steps are explainable, and each change is written to the run notes. Widening further, to a whole region, is not built.
 
 **D8. Batches of 50 with `Send`, on every run.** 200 snippets would fit in one context, but per-posting extraction is more accurate in small batches. One code path also means the over-200 case is not a rarely exercised branch. A batch that fails on both the main and the fallback model is skipped and reported; percentages use the postings actually analysed.
 
-**D9. The LLM extracts, code aggregates.** Each batch returns `{posting_id, skills[], pay_period_hint}` per posting. Code validates IDs, merges spelling variants with an alias table (`postgres` to `PostgreSQL`), counts each skill once per posting, and computes quartiles.
+**D9. The LLM extracts, code aggregates.** Each batch returns `{posting_id, skills[], pay_period_hint}` per posting. Code validates IDs, merges spelling variants with an alias table (`postgres` to `PostgreSQL`), counts each skill once per posting, leaves out skills seen in fewer than 3 postings (a single advert is not a finding), and computes quartiles.
 
 **D10. Claims are bound to facts.** `compute_metrics` creates facts such as `skill.sql {share, n, posting_ids}`. The writer model returns insights that cite a `fact_id`. Code attaches `n` and the confidence tag, rejects unknown IDs, and rejects any number in the text that is not in the cited fact. On a second failure, a template sentence is used.
 
@@ -132,7 +135,7 @@ flowchart TD
 
 At 100 postings the 95% margin on a share is about +/-10 points; at 30 it is about +/-18. These assume random sampling, which job search results are not, so read them as a floor for caution. Skill insights are capped at Medium because descriptions are truncated. All tags drop one level if the location had to be widened.
 
-**D13. Hiring outlook is a rule, not a model opinion.** Three demand signals: total matches at least 500; 35% or more of postings older than 30 days; 50 or more distinct employers. None means Favourable, one means Competitive, two or more means Hard to fill. The thresholds are provisional and will be checked against sample runs. There is **no candidate-supply data**, so the brief says the outlook is a demand-side proxy, and marks it low-confidence when the sample is thin.
+**D13. Hiring outlook is a rule, not a model opinion.** Three demand signals: total matches at least 500; 35% or more of postings older than 30 days; 50 or more distinct employers. None means Favourable, one means Competitive, two or more means Hard to fill. A signal within 10% of its threshold drops the outlook to Low confidence and the reason says so. The thresholds are provisional and will be checked against sample runs. There is **no candidate-supply data**, so the brief says the outlook is a demand-side proxy, and marks it low-confidence when the sample is thin.
 
 **D14. Failures degrade, they do not crash.** The API client uses a timeout, exponential backoff and `Retry-After` for 429, 5xx and network errors, and fails fast on bad credentials. Partial results continue with a note. Zero results produce a "no data" brief with no invented numbers. LLM calls get a retry and then a fallback model for malformed, truncated or refused output.
 

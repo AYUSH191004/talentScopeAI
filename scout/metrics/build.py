@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import datetime, timezone
 
+from ..config import MIN_SKILL_POSTINGS
 from ..schemas import Confidence, Fact, Metrics, Posting, PostingExtraction
 from .salary import RateProvider, band, salary_points, trim_outliers
 from .skills import count_skills
@@ -12,6 +13,7 @@ LEVELS: list[Confidence] = ["Low", "Medium", "High"]
 HIGH_VOLUME = 500
 STALE_DAYS, STALE_SHARE = 30, 0.35
 MANY_EMPLOYERS = 50
+BORDERLINE = 0.1  # within 10% of a threshold
 
 
 def sample_confidence(n: int, cap: Confidence = "High", downgrade: bool = False) -> Confidence:
@@ -111,7 +113,11 @@ def build_metrics(
     if analysed:
         # Capped at Medium: adverts are truncated, so shares are undercounts.
         skill_conf = sample_confidence(analysed, cap="Medium", downgrade=widened)
-        for skill, ids in count_skills(extractions)[:10]:
+        common = [(s, ids) for s, ids in count_skills(extractions)
+                  if len(ids) >= MIN_SKILL_POSTINGS]
+        assumptions.append(
+            f"Skills asked for in fewer than {MIN_SKILL_POSTINGS} postings are left out.")
+        for skill, ids in common[:10]:
             share = round(100 * len(ids) / analysed)
             metrics.top_skills.append(skill)
             facts.append(Fact(
@@ -185,6 +191,17 @@ def _set_outlook(metrics: Metrics, api_total: int, stale_share: float,
         signals.append(f"{employers} employers competing")
     metrics.outlook = ["Favourable", "Competitive", "Hard to fill"][min(len(signals), 2)]
     reason = "; ".join(signals) if signals else (
-        "modest advert volume, mostly fresh adverts and few competing employers")
+        f"below all three demand thresholds ({api_total} matches, "
+        f"{round(100 * stale_share)}% open over {STALE_DAYS} days, {employers} employers)")
     metrics.outlook_reason = f"Demand-side estimate only: {reason}."
     metrics.outlook_confidence = sample_confidence(metrics.analysed, cap="Medium", downgrade=widened)
+
+    # A signal close to its cut-off could easily flip on the next search: say so.
+    near = [name for name, value, limit in (
+        ("advert volume", api_total, HIGH_VOLUME),
+        ("share of old adverts", stale_share, STALE_SHARE),
+        ("employer count", employers, MANY_EMPLOYERS),
+    ) if abs(value - limit) <= BORDERLINE * limit]
+    if near:
+        metrics.outlook_confidence = "Low"
+        metrics.outlook_reason += f" Borderline on {', '.join(near)}, so the rating could change."
