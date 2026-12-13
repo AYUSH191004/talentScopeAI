@@ -11,3 +11,4 @@ runs/
 *.pdf
 mailmap.txt
 repo-backup
+.docs/
