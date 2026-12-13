@@ -1,0 +1,29 @@
+# Cool palette: indigo-blue accent on blue-tinted neutrals.
+# Chart colours were checked for contrast and colour-blind separation.
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+baseRadius = "0.7rem"
+showWidgetBorder = true
+headingFontWeights = [700, 650, 600]
+
+[theme.light]
+primaryColor = "#2a62d6"
+backgroundColor = "#f6f8fc"
+secondaryBackgroundColor = "#eaf0fa"
+textColor = "#132241"
+borderColor = "#d3ddee"
+linkColor = "#2355bd"
+
+[theme.dark]
+primaryColor = "#4f86f0"
+backgroundColor = "#0e1626"
+secondaryBackgroundColor = "#18243c"
+textColor = "#e6edf8"
+borderColor = "#2b3a58"
+linkColor = "#8fb4ff"

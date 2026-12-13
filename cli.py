@@ -11,7 +11,7 @@ from pathlib import Path
 
 from langgraph.types import Command
 
-from scout.graph import build_live_graph
+from scout.graph import STEPS, build_live_graph
 from scout.llm import LLMError
 from scout.render import save, to_markdown
 from scout.schemas import HiringRequest
@@ -26,15 +26,6 @@ def ask(payload: dict):
     print(f"\nSearch plan:\n{json.dumps(plan, indent=2)}")
     titles = input("Press Enter to approve, or type new titles separated by commas:\n> ").strip()
     return {"titles": titles.split(",")} if titles else {"approved": True}
-
-
-STEPS = {
-    "assess_request": "Checking the request", "plan_search": "Planning the search",
-    "search_agent": "Choosing searches", "run_tools": "Fetching postings from Adzuna",
-    "screen_relevance": "Screening titles for relevance", "broaden": "Too few results, broadening",
-    "extract_batch": "Analysing a batch of postings", "compute_metrics": "Computing figures",
-    "write_brief": "Writing the brief",
-}
 
 
 def run(graph, inputs: dict, answer=ask):

@@ -10,6 +10,16 @@ from .nodes import analyse, brief, clarify, search
 from .state import ScoutState
 
 
+# What each node is doing, for progress messages in the CLI and web UI.
+STEPS = {
+    "assess_request": "Checking the request", "plan_search": "Planning the search",
+    "search_agent": "Choosing searches", "run_tools": "Fetching postings from Adzuna",
+    "screen_relevance": "Screening titles for relevance", "broaden": "Too few results, broadening",
+    "extract_batch": "Analysing a batch of postings", "compute_metrics": "Computing figures",
+    "write_brief": "Writing the brief",
+}
+
+
 def _checkpointer() -> InMemorySaver:
     # Name our own types so they can be restored from checkpoints after a pause.
     types = [(schemas.__name__, name) for name in (
