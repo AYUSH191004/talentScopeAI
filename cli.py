@@ -2,6 +2,7 @@
 
 python cli.py "Data Analyst" "Bangalore"
 python cli.py "Engineer" "Texas" --out runs/engineer
+python cli.py "Data Analyst" --work-mode remote --country in
 """
 import argparse
 import json
@@ -50,7 +51,8 @@ def run(graph, inputs: dict, answer=ask):
 def main() -> None:
     parser = argparse.ArgumentParser(description="Talent Market Scout Agent")
     parser.add_argument("role")
-    parser.add_argument("location")
+    parser.add_argument("location", nargs="?", default="",
+                        help="city or region; optional with --work-mode remote")
     parser.add_argument("--country", default="", help="two-letter code, e.g. in, us, gb")
     parser.add_argument("--seniority")
     parser.add_argument("--work-mode", choices=["remote", "hybrid", "on-site"])
@@ -59,6 +61,8 @@ def main() -> None:
     parser.add_argument("--approve-plan", action="store_true", help="pause to review the plan")
     parser.add_argument("--out", help="folder for brief.json and brief.md")
     args = parser.parse_args()
+    if not args.location and args.work_mode != "remote":
+        parser.error("location is required unless --work-mode remote")
 
     request = HiringRequest(
         role=args.role, location=args.location, country_code=args.country.lower(),
@@ -72,7 +76,7 @@ def main() -> None:
 
     brief = result["brief"]
     print("\n" + to_markdown(brief))
-    slug = re.sub(r"\W+", "-", f"{args.role}-{args.location}".lower()).strip("-")
+    slug = re.sub(r"\W+", "-", f"{args.role}-{args.location or 'remote'}".lower()).strip("-")
     folder = Path(args.out or f"runs/{slug}")
     save(brief, folder)
     (folder / "pauses.json").write_text(json.dumps(pauses, indent=2), encoding="utf-8")

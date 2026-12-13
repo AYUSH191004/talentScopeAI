@@ -48,7 +48,7 @@ def test_ui_handles_an_empty_request_and_no_results(monkeypatch):
     app = AppTest.from_file("../app.py", default_timeout=30).run()
     create = lambda: [b for b in app.button if b.label == "Create brief"][0]
     create().click().run()
-    assert app.warning[0].value == "Enter both a role and a location."
+    assert app.warning[0].value == "Enter a role."
 
     [b for b in app.button if b.label == "Data Analyst, Bangalore"][0].click().run()
     create().click().run()

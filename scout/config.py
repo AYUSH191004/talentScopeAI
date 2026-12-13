@@ -25,6 +25,22 @@ COUNTRIES = {
     "za": "ZAR",
 }
 
+COUNTRY_NAMES = {
+    "at": "Austria", "au": "Australia", "be": "Belgium", "br": "Brazil", "ca": "Canada",
+    "ch": "Switzerland", "de": "Germany", "es": "Spain", "fr": "France",
+    "gb": "United Kingdom", "in": "India", "it": "Italy", "mx": "Mexico",
+    "nl": "Netherlands", "nz": "New Zealand", "pl": "Poland", "sg": "Singapore",
+    "us": "United States", "za": "South Africa",
+}
+# Words people type in the location box that mean "no particular place".
+ANYWHERE = {"remote", "anywhere", "wfh", "work from home"}
+
+
+def default_country() -> str:
+    """Market searched for a remote role when no country or place is given."""
+    code = (os.getenv("SCOUT_DEFAULT_COUNTRY") or "in").strip().lower()
+    return code if code in COUNTRIES else "in"
+
 
 @dataclass
 class Settings:

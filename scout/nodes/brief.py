@@ -4,6 +4,7 @@ import re
 from datetime import date
 
 from .. import prompts
+from ..config import COUNTRY_NAMES
 from ..llm import LLMError
 from ..schemas import (
     ApiError, BriefDraft, Fact, HiringOutlook, Insight, MarketBrief, Recommendations, RunNotes,
@@ -37,7 +38,10 @@ def make_brief_node(llm):
     def write_brief(state: ScoutState) -> dict:
         request, metrics = state["request"], state["metrics"]
         facts = {f.id: f for f in metrics.facts}
-        where = request.location or request.country_code.upper() or "the requested location"
+        country = COUNTRY_NAMES.get(request.country_code, request.country_code.upper())
+        where = request.location or country or "the requested location"
+        if (request.work_mode or "").lower() == "remote" and not request.location and country:
+            where = f"{country} (remote)"
         errors, draft = [], None
         if facts:
             payload = {"role": request.role, "location": where,
@@ -66,6 +70,9 @@ def make_brief_node(llm):
         if not summary or not is_grounded(summary, list(facts.values())):
             rejected += bool(summary)
             summary = _template_summary(request.role, where, facts)
+        if metrics.outlook == "Not assessed":
+            summary = (f"The job search for {request.role} in {where} did not complete, so no "
+                       "market figures can be given. Try again later; the run notes say why.")
         if rejected:
             errors.append(ApiError(
                 stage="brief",
@@ -82,6 +89,7 @@ def make_brief_node(llm):
         all_errors = state.get("errors", []) + errors
         brief = MarketBrief(
             role=request.role, location=where, generated_on=date.today().isoformat(),
+            scope_note=metrics.scope_note,
             summary=summary, insights=list(insights.values()),
             recommendations=Recommendations(job_title=title, salary_band=salary,
                                             lead_skills=metrics.top_skills[:5]),

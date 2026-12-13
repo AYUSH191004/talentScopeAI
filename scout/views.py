@@ -9,6 +9,7 @@ OUTLOOK = {  # icon + word, so the rating never depends on colour alone
     "Favourable": ("green", ":material/check_circle:"),
     "Competitive": ("orange", ":material/groups:"),
     "Hard to fill": ("red", ":material/priority_high:"),
+    "Not assessed": ("gray", ":material/cloud_off:"),
 }
 CONFIDENCE_COLOUR = {"High": "green", "Medium": "blue", "Low": "gray"}
 EXAMPLES = [("Data Analyst", "Bangalore"), ("Engineer", "Texas"), ("Nurse", "Leeds")]
@@ -34,7 +35,7 @@ def header() -> None:
 def sidebar() -> None:
     with st.sidebar:
         st.subheader("How it works")
-        st.markdown("1. **Tell it the role and place**\n"
+        st.markdown("1. **Tell it the role and place** (no place needed for remote)\n"
                     "2. **Answer a question or two**, only if the request is ambiguous\n"
                     "3. **It searches real adverts** and widens the search if results are thin\n"
                     "4. **You get a brief** to download and share")
@@ -73,6 +74,11 @@ def brief_view(brief: MarketBrief, metrics: Metrics) -> None:
                f"postings analysed")
 
     outlook = brief.hiring_outlook
+    if outlook.rating == "Not assessed":
+        st.error("The job adverts could not be searched. Please try again in a few minutes.",
+                 icon=":material/cloud_off:")
+    if brief.scope_note:
+        st.warning(plain(brief.scope_note), icon=":material/info:")
     colour, icon = OUTLOOK[outlook.rating]
     with st.container(border=True):
         with st.container(horizontal=True):
@@ -119,6 +125,10 @@ def _headline_numbers(metrics: Metrics, facts: dict) -> None:
              f"{employers.values['distinct_employers']:,.0f}" if employers else "n/a", border=True)
 
 
+def _chart(html: str) -> None:
+    st.markdown(html, unsafe_allow_html=True)  # charts.py escapes all outside text
+
+
 def _short(value: float) -> str:
     if value >= 1_000_000:
         return f"{value / 1_000_000:.2f}M"
@@ -145,9 +155,8 @@ def _recommendations(brief: MarketBrief, metrics: Metrics, facts: dict) -> None:
             if pay := facts.get("pay.range"):
                 st.badge(f"{pay.confidence} confidence, from {pay.n} adverts",
                          color=CONFIDENCE_COLOUR[pay.confidence])
-            st.altair_chart(charts.salary_band(metrics.salary_band, metrics.currency,
-                                               theme_mode()), width="stretch")
-            st.caption("Bar: middle 50% of stated pay. Tick: median.")
+            _chart(charts.salary_band(metrics.salary_band, metrics.currency, theme_mode()))
+            st.caption("Blue: middle 50% of stated pay. Teal line: median.")
         else:
             st.info(metrics.salary_note or "Not enough salary data.", icon=":material/info:")
 
@@ -163,7 +172,7 @@ def _demand_and_skills(metrics: Metrics, facts: dict) -> None:
         rows = [{"name": name, "value": f.values["share_pct"],
                  "label": f"{f.values['share_pct']:.0f}% ({f.values['postings']:.0f})"}
                 for name, f in zip(metrics.top_skills, skills)]
-        st.altair_chart(charts.ranked_bars(rows, "Share of postings (%)", mode), width="stretch")
+        _chart(charts.ranked_bars(rows, mode))
         st.caption("Shares are undercounts: the job API returns shortened descriptions.")
     else:
         st.write("No skill appeared often enough to report.")
@@ -175,14 +184,14 @@ def _demand_and_skills(metrics: Metrics, facts: dict) -> None:
         if employers:
             rows = [{"name": name, "value": count, "label": f"{count:.0f}"}
                     for name, count in employers.values.items() if name != "distinct_employers"]
-            st.altair_chart(charts.ranked_bars(rows, "Postings", mode), width="stretch")
+            _chart(charts.ranked_bars(rows, mode))
     with right:
         st.markdown("**Age of adverts**")
         recency = facts.get("demand.recency")
         if recency:
             v = recency.values
-            st.altair_chart(charts.freshness(v["recent_pct"], v["stale_pct"],
-                                             int(v["recent_days"]), int(v["stale_days"]), mode), width="stretch")
+            _chart(charts.freshness(v["recent_pct"], v["stale_pct"], int(v["recent_days"]),
+                                    int(v["stale_days"]), mode))
 
 
 def _insights(brief: MarketBrief) -> None:

@@ -30,11 +30,14 @@ Fill in `.env`:
 python cli.py "Data Analyst" "Bangalore"       # goes straight through
 python cli.py "Engineer" "Texas"               # pauses with questions
 python cli.py "Nurse" "Leeds" --approve-plan   # also review the search plan
+python cli.py "Data Analyst" --work-mode remote # no location needed for remote
 streamlit run app.py                           # web UI
 python -m scripts.make_samples                 # writes samples/
 ```
 
 Other options: `--seniority`, `--work-mode remote|hybrid|on-site`, `--currency USD`, `--country in`. The CLI saves `brief.json`, `brief.md` and `pauses.json` under `runs/`.
+
+A remote role needs no location. The job API searches one country at a time, so without `--country` (or the form's Hiring country) it searches `SCOUT_DEFAULT_COUNTRY`, India unless changed. The API also has no remote filter: when few of the adverts mention remote work, the brief says so and lowers its confidence.
 
 The app tries IPv4 before IPv6, because a broken IPv6 route otherwise adds about a minute to every new connection.
 

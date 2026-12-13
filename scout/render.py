@@ -18,6 +18,7 @@ def to_markdown(brief: MarketBrief) -> str:
     lines = [
         f"# Talent market brief: {brief.role}, {brief.location}",
         f"_Generated {brief.generated_on}_",
+        *(["", f"**Note:** {brief.scope_note}"] if brief.scope_note else []),
         "", "## Summary", brief.summary,
         "", "## Hiring outlook",
         f"**{outlook.rating}** ({outlook.confidence} confidence). {outlook.reason}",

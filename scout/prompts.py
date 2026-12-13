@@ -7,6 +7,9 @@ Mark it unclear ONLY if the answer would change which postings are searched:
   exists in several countries
 - the location or role is missing, or the country cannot be identified
 Never ask about optional details such as seniority, salary or currency.
+A remote role (work_mode "remote") needs no city or state: when country_code is given,
+never ask where it is and leave location empty unless the user named a place. A missing
+location does not make such a request unclear.
 A request like "Data Analyst, Bangalore" is clear: ask nothing.
 If unclear, ask 1-3 short, targeted questions that offer concrete options.
 Use the user's earlier answers. If an answer is vague ("any", "not sure"), either ask a

@@ -3,6 +3,7 @@
 This file holds the flow (form, pauses, progress); scout/views.py holds the layout.
 """
 import hmac
+import logging
 import os
 import uuid
 
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 from langgraph.types import Command
 
 from scout import views
-from scout.config import Settings
+from scout.config import COUNTRY_NAMES, Settings, default_country
 from scout.graph import STEPS, build_live_graph
 from scout.llm import LLMError
 from scout.schemas import HiringRequest
@@ -31,12 +32,16 @@ if password := os.getenv("APP_PASSWORD"):
 views.sidebar()
 
 
+class ConfigError(RuntimeError):
+    """A setup problem whose message is safe to show."""
+
+
 @st.cache_resource(show_spinner=False)
 def graph():
     """Built once, so the in-memory checkpointer survives Streamlit reruns."""
     missing = Settings.from_env().missing_keys()
     if missing:
-        raise RuntimeError(f"Missing settings: {', '.join(missing)}. See .env.example.")
+        raise ConfigError(f"Missing settings: {', '.join(missing)}. See .env.example.")
     return build_live_graph()
 
 
@@ -56,8 +61,13 @@ def advance(step) -> None:
                     st.write(label)
             state = agent.get_state(config)
             status.update(label="Done", state="complete", expanded=False)
-    except (LLMError, RuntimeError) as exc:
+    except (LLMError, ConfigError) as exc:
         st.error(str(exc), icon=":material/error:")
+        st.stop()
+    except Exception:  # visitors must not see internals; the log keeps the details
+        logging.getLogger(__name__).exception("The brief could not be created")
+        st.error("Something went wrong while creating the brief. Please try again.",
+                 icon=":material/error:")
         st.stop()
     result = dict(state.values)
     if state.interrupts:
@@ -80,28 +90,47 @@ with st.expander("New search", expanded=True, icon=":material/search:") if not (
         for example in views.EXAMPLES:
             st.button(f"{example[0]}, {example[1]}", key=f"example-{example[0]}",
                       on_click=use_example, args=example)
+    # Outside the form so that choosing "remote" updates the fields straight away.
+    work_mode = st.segmented_control("Work mode (optional)", ["on-site", "hybrid", "remote"],
+                                     key="work_mode")
+    remote = work_mode == "remote"
     with st.form("request", border=False):
         left, right = st.columns(2)
-        role = left.text_input("Role", key="role", placeholder="Data Analyst")
-        location = right.text_input("Location", key="location", placeholder="Bangalore")
-        a, b, c = st.columns(3)
-        seniority = a.text_input("Seniority (optional)", placeholder="Senior")
-        work_mode = b.selectbox("Work mode (optional)", ["remote", "hybrid", "on-site"],
-                                index=None, placeholder="Any")
-        currency = c.text_input("Currency (optional)", placeholder="INR", max_chars=3)
+        role = left.text_input("Role", key="role", placeholder="Data Analyst", max_chars=100)
+        location = right.text_input(
+            "Location (optional for remote)" if remote else "Location", key="location",
+            placeholder="Any city" if remote else "Bangalore", max_chars=100)
+        a, b = st.columns(2)
+        seniority = a.text_input("Seniority (optional)", placeholder="Senior", max_chars=40)
+        currency = b.text_input("Currency (optional)", placeholder="INR", max_chars=3)
+        country = ""
+        if remote:
+            codes = list(COUNTRY_NAMES)
+            country = st.selectbox(
+                "Hiring country", codes, index=codes.index(default_country()),
+                format_func=COUNTRY_NAMES.get, key="country",
+                help="Job adverts are searched one country at a time. "
+                     "Used when Location is empty.")
         approve = st.checkbox("Let me review the search plan before fetching")
         submitted = st.form_submit_button("Create brief", type="primary",
                                           icon=":material/auto_awesome:")
 
 if submitted:
-    if not role.strip() or not location.strip():
-        st.warning("Enter both a role and a location.", icon=":material/edit:")
+    place = location.strip()
+    currency = currency.strip().upper()
+    if not role.strip():
+        st.warning("Enter a role.", icon=":material/edit:")
+    elif not place and not remote:
+        st.warning("Enter a location, or choose remote work mode.", icon=":material/edit:")
+    elif currency and not (len(currency) == 3 and currency.isalpha()):
+        st.warning("Currency is a three-letter code such as INR or USD.", icon=":material/edit:")
     else:
         st.session_state.thread = str(uuid.uuid4())  # a new request is a new thread
         advance({"request": HiringRequest(
-                     role=role.strip(), location=location.strip(),
+                     role=role.strip(), location=place,
+                     country_code="" if place else country,
                      seniority=seniority.strip() or None,
-                     currency=currency.strip().upper() or None, work_mode=work_mode),
+                     currency=currency or None, work_mode=work_mode),
                  "approve_plan": approve})
 
 if result and (pending := result.get("__interrupt__")):

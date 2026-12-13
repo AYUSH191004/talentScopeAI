@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Confidence = Literal["High", "Medium", "Low"]
-Outlook = Literal["Favourable", "Competitive", "Hard to fill"]
+Outlook = Literal["Favourable", "Competitive", "Hard to fill", "Not assessed"]
 PayPeriod = Literal["year", "month", "week", "day", "hour", "unknown"]
 
 
@@ -69,6 +69,7 @@ class Metrics(BaseModel):
     currency: str = ""
     salary_band: dict[str, float] | None = None
     salary_note: str = ""
+    scope_note: str = ""  # set when the adverts are wider than what was asked for
     top_skills: list[str] = Field(default_factory=list)
     outlook: Outlook = "Competitive"
     outlook_reason: str = ""
@@ -161,4 +162,5 @@ class MarketBrief(BaseModel):
     hiring_outlook: HiringOutlook
     run_notes: RunNotes
     sources: dict[str, str] = Field(description="posting id -> advert URL")
+    scope_note: str = ""
     attribution: str = "Job and salary data: The Adzuna API (adzuna.com). Prototype, not for commercial use."
