@@ -1,0 +1,33 @@
+name: Keep Streamlit App Alive
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: "0 */6 * * *"
+
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Streamlit Application
+        run: |
+          URL="https://talent-scope-ai.streamlit.app/"
+
+          echo "Pinging Streamlit app..."
+
+          HTTP_STATUS=$(curl -L -s -o /dev/null \
+            -w "%{http_code}" \
+            --max-time 60 \
+            "$URL")
+
+          echo "HTTP Status: $HTTP_STATUS"
+
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 400 ]; then
+            echo "App responded successfully."
+          else
+            echo "App returned an unexpected status."
+            exit 1
+          fi
