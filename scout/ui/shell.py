@@ -9,9 +9,10 @@ STAGES_HELP = ("1. Understand the request\n2. Collect job adverts\n3. Check the 
 
 
 def header() -> None:
-    st.title(PRODUCT, anchor=False)
-    st.markdown(":primary[**Talent Market Intelligence**]  \nExplore hiring demand, uncover "
-                "market signals and generate evidence-backed talent insights.")
+    with st.container(key="masthead", gap="small"):
+        st.title(PRODUCT, anchor=False)
+        st.markdown("**Talent Market Intelligence**  \nExplore hiring demand, uncover market "
+                    "signals and generate evidence-backed talent insights.")
 
 
 def sidebar(can_reset: bool, on_reset) -> None:
@@ -43,6 +44,6 @@ def empty_state() -> None:
          "What employers ask for, with the adverts behind each finding."),
     ]
     for column, (key, icon, title, text) in zip(st.columns(3), cards):
-        with column, card(key, height="stretch"):
+        with column, card(f"intro-{key}", height="stretch"):
             st.markdown(f"{icon} **{title}**")
             st.caption(text)

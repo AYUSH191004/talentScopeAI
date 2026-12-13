@@ -7,7 +7,7 @@ from .. import charts
 from ..render import to_markdown
 from ..schemas import MarketBrief, Metrics, Posting
 from . import evidence, signals
-from .style import card, plain
+from .style import card, plain, section
 
 OUTLOOK = {  # icon + words, so the rating never depends on colour alone
     "Favourable": ("green", ":material/check_circle:"),
@@ -29,7 +29,7 @@ def show(result: dict) -> None:
     _indicators(metrics, facts)
     _recommendations(brief, metrics, facts)
 
-    st.subheader("Market detail", anchor=False)
+    section("Market detail")
     market, proof, adverts = st.tabs(["Hiring signals", "Evidence", "Job postings"])
     with market:
         _signals(metrics, facts, postings)
@@ -88,7 +88,7 @@ def _short(value: float) -> str:
 def _indicators(metrics: Metrics, facts: dict) -> None:
     volume, employers = facts.get("demand.volume"), facts.get("demand.employers")
     disclosure, band = facts.get("pay.disclosure"), metrics.salary_band
-    st.subheader("Market overview", anchor=False)
+    section("Market overview")
     a, b, c, d = st.columns(4)
     with a, card("kpi-postings", height="stretch"):
         st.metric(
@@ -116,7 +116,7 @@ def _chart(html: str) -> None:
 
 def _recommendations(brief: MarketBrief, metrics: Metrics, facts: dict) -> None:
     rec = brief.recommendations
-    st.subheader("Recommendations", anchor=False)
+    section("Recommendations")
     left, right = st.columns(2)
     with left, card("advertise", height="stretch"):
         st.caption("Advertise the job as (suggested by the AI model)")

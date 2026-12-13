@@ -1,5 +1,6 @@
-# TalentScopeAI design system. One light theme, so the product looks the same everywhere.
-# Text shades are darkened where the brand hue alone would miss WCAG AA (4.5:1).
+# TalentScopeAI design system: a light, cool canvas framed in deep navy, one cobalt accent.
+# Type is IBM Plex (served by Google Fonts; falls back to the system sans if blocked).
+# All text colours meet WCAG AA (4.5:1) on the background they sit on.
 
 [client]
 toolbarMode = "minimal"
@@ -9,31 +10,47 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#176B66"
-backgroundColor = "#F7F8FA"
-secondaryBackgroundColor = "#F1F4F7"
-textColor = "#202B36"
-borderColor = "#E2E8F0"
-linkColor = "#176B66"
-blueColor = "#356B91"
-blueTextColor = "#2B5877"
-greenColor = "#27845A"
-greenTextColor = "#1E6B48"
-orangeColor = "#B7791F"
-orangeTextColor = "#8A5A12"
-yellowColor = "#B7791F"
-yellowTextColor = "#8A5A12"
-redColor = "#C24141"
-redTextColor = "#A93636"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "IBM Plex Sans Condensed:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap, sans-serif"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap, monospace"
+primaryColor = "#1F52C4"
+backgroundColor = "#EDF1F5"
+secondaryBackgroundColor = "#E7ECF3"
+textColor = "#14222F"
+borderColor = "#D3DCE6"
+linkColor = "#1F52C4"
+blueColor = "#1F52C4"
+blueTextColor = "#1A469F"
+greenColor = "#1F7A52"
+greenTextColor = "#1B6846"
+orangeColor = "#A86D08"
+orangeTextColor = "#845406"
+yellowColor = "#A86D08"
+yellowTextColor = "#845406"
+redColor = "#B93B39"
+redTextColor = "#A3302F"
 baseFontSize = 15
-headingFontSizes = ["32px", "21px", "17px"]
+headingFontSizes = ["34px", "24px", "19px"]
 headingFontWeights = [700, 600, 600]
-metricValueFontSize = "28px"
-baseRadius = "8px"
-buttonRadius = "8px"
+metricValueFontSize = "30px"
+metricValueFontWeight = 500
+baseRadius = "4px"
+buttonRadius = "4px"
 showWidgetBorder = true
-dataframeHeaderBackgroundColor = "#F1F4F7"
+dataframeHeaderBackgroundColor = "#E7ECF3"
 
 [theme.sidebar]
-backgroundColor = "#F1F4F7"
-secondaryBackgroundColor = "#FFFFFF"
+backgroundColor = "#0C1B2A"
+secondaryBackgroundColor = "#16293D"
+textColor = "#C9D6E3"
+borderColor = "#26405A"
+primaryColor = "#63D8CB"
+linkColor = "#63D8CB"
+greenColor = "#3FBF8A"
+greenTextColor = "#7FE0B4"
+greenBackgroundColor = "#143A30"
+blueColor = "#6C9BF2"
+blueTextColor = "#A9C5FA"
+blueBackgroundColor = "#1A325A"
+grayTextColor = "#B7C4D2"
+grayBackgroundColor = "#22364C"
