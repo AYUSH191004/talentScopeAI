@@ -1,4 +1,4 @@
-# Talent Market Scout Agent
+# TalentScopeAI: Talent Market Scout Agent
 
 A human-in-the-loop agent built with LangGraph and LangChain. Give it a role and a location; it asks questions only if the request is ambiguous, fetches real job adverts from Adzuna, and returns a market brief as JSON and Markdown: demand, advertised pay, requested skills and a hiring outlook.
 

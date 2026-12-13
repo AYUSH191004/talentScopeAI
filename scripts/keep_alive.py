@@ -24,7 +24,7 @@ def main() -> int:
         wake = page.get_by_role("button", name=re.compile("get this app back up", re.I))
         # Community Cloud serves the app inside an iframe.
         title = page.frame_locator('iframe[title="streamlitApp"]').get_by_role(
-            "heading", name="Talent Market Scout")
+            "heading", name=re.compile("TalentScopeAI|Talent Market Scout"))
 
         deadline = time.monotonic() + TIMEOUT_SECONDS
         while time.monotonic() < deadline:

@@ -10,7 +10,9 @@ import scout.graph
 from scout import charts
 from scout.llm import LLMError
 from scout.render import to_markdown
-from scout.schemas import Assessment
+from scout.schemas import Assessment, Posting
+from scout.ui import signals
+from scout.ui.progress import Tracker
 
 from .fakes import CLEAR, VAGUE, FakeAdzuna, FakeLLM, advert, graph_for, inputs
 
@@ -206,17 +208,62 @@ def test_hostile_and_broken_adverts_do_not_break_the_run():
 
 def test_chart_text_from_adverts_is_escaped():
     html = charts.ranked_bars([{"name": '<img src=x onerror="a()"> $1 & co', "value": 3,
-                                "label": "3"}], "light")
+                                "label": "3"}])
     assert "<img" not in html and "$" not in html and "&amp; co" in html
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_charts_cope_with_flat_and_extreme_numbers(mode):
-    charts.salary_band({"p25": 5, "median": 5, "p75": 5}, "INR", mode)
-    charts.salary_band({"p25": 0, "median": 0, "p75": 0}, "INR", mode)
-    charts.ranked_bars([{"name": "a", "value": 0, "label": "0"}], mode)
-    html = charts.freshness(100, 0, 14, 30, mode)
-    assert "\n" not in html  # a blank or indented line would be shown as code
+def test_charts_cope_with_flat_and_extreme_numbers():
+    pieces = [charts.salary_band({"p25": 5, "median": 5, "p75": 5}, "INR"),
+              charts.salary_band({"p25": 0, "median": 0, "p75": 0}, "INR"),
+              charts.ranked_bars([{"name": "a", "value": 0, "label": "0"}]),
+              charts.columns([{"name": "1 Dec", "value": 0}, {"name": "8 Dec", "value": 0}])]
+    assert not any("\n" in html for html in pieces)  # a blank or indented line shows as code
+
+
+# ---------- counting what the adverts say ----------
+
+def posting(i, **over):
+    fields = {"id": str(i), "title": "Data Analyst", "location": "Pune",
+              "created": "2026-12-07T10:00:00Z"} | over
+    return Posting(**fields)
+
+
+def test_weekly_counts_keep_empty_weeks_and_need_enough_data():
+    adverts = [posting(i) for i in range(4)] + [posting(9, created="2026-11-23T00:00:00Z")]
+    assert signals.weekly(adverts) == [("23 Nov", 1), ("30 Nov", 0), ("7 Dec", 4)]
+    assert signals.weekly([posting(i) for i in range(10)]) == []  # a single week
+    assert signals.weekly([posting(1, created="soon")] * 10) == []
+
+
+def test_locations_are_only_compared_when_there_are_two():
+    assert signals.locations([posting(1), posting(2)]) == []
+    assert signals.locations([posting(1), posting(2), posting(3, location="Delhi")]) == [
+        ("Pune", 2), ("Delhi", 1)]
+
+
+def test_the_table_shows_no_estimated_pay_or_unsafe_links():
+    rows = signals.table_rows([
+        posting(1, salary_min=10, salary_max=20, salary_predicted=True, url="javascript:x()"),
+        posting(2, salary_min=10, salary_max=20, url="https://example.test/2", created="")])
+    by_link = {r["Advert"]: r for r in rows}
+    assert by_link[None]["Salary from"] is None
+    assert by_link["https://example.test/2"]["Salary to"] == 20
+    assert by_link["https://example.test/2"]["Posted"] is None
+
+
+def test_progress_marks_a_stage_done_only_after_the_graph_moves_on():
+    tracker = Tracker()
+    tracker.start("assess_request")
+    assert "In progress" in tracker.markdown() and "Done" not in tracker.markdown()
+    tracker.start("run_tools")
+    tracker.start("screen_relevance")
+    tracker.start("broaden")
+    tracker.start("search_agent")  # back to collecting: evidence is no longer done
+    lines = tracker.markdown().split("  \n")
+    assert "In progress" in lines[1] and "Not started" in lines[2] and "widened" in lines[-1]
+    assert "Failed" in tracker.markdown(failed=True)
+    tracker.finish()
+    assert tracker.markdown().count("· Done") == 5
 
 
 # ---------- the web form ----------
@@ -240,8 +287,8 @@ def fill(app, role="", location=None, currency=""):
     app.text_input(key="role").input(role)
     if location is not None:
         app.text_input(key="location").input(location)
-    [t for t in app.text_input if t.label.startswith("Currency")][0].input(currency)
-    [b for b in app.button if b.label == "Create brief"][0].click().run()
+    [t for t in app.text_input if t.label.startswith("Salary currency")][0].input(currency)
+    [b for b in app.button if b.label == "Generate market brief"][0].click().run()
     return app
 
 
@@ -307,7 +354,7 @@ def test_form_survives_two_rounds_of_questions(web):
         box = [t for t in app.text_input if t.label.startswith("Which kind")][0]
         assert box.value == ""  # the previous round's answer is not carried over
         box.input("not sure")
-        [b for b in app.button if b.label == "Continue"][0].click().run()
+        [b for b in app.button if b.label == "Continue research"][0].click().run()
     assert not app.exception and app.header
 
 
@@ -321,3 +368,21 @@ def test_form_plan_review_then_brief_then_a_new_search(web):
     app.checkbox[0].uncheck()
     fill(app, "Data Analyst", "Pune")
     assert not app.exception and app.header[0].value == "Data Analyst in Bangalore"
+
+
+def test_form_new_research_clears_the_brief_and_fields(web):
+    app, _ = web()
+    fill(app, "Data Analyst", "Bangalore")
+    assert app.header
+    [b for b in app.button if b.label == "New research"][0].click().run()
+    assert not app.header and not app.exception
+    assert app.text_input(key="role").value == ""
+    assert any("No market research is available yet" in i.value for i in app.info)
+
+
+def test_form_reenables_after_a_failure_so_the_user_can_retry(web):
+    app, _ = web(FakeLLM(broken=["Assessment"]))
+    fill(app, "Data Analyst", "Bangalore")
+    assert "could not be reached" in app.error[0].value
+    submit = [b for b in app.button if b.label == "Generate market brief"][0]
+    assert not submit.disabled and app.text_input(key="role").value == "Data Analyst"

@@ -1,5 +1,5 @@
-# Cool palette: indigo-blue accent on blue-tinted neutrals.
-# Chart colours were checked for contrast and colour-blind separation.
+# TalentScopeAI design system. One light theme, so the product looks the same everywhere.
+# Text shades are darkened where the brand hue alone would miss WCAG AA (4.5:1).
 
 [client]
 toolbarMode = "minimal"
@@ -8,22 +8,32 @@ toolbarMode = "minimal"
 gatherUsageStats = false
 
 [theme]
-baseRadius = "0.7rem"
+base = "light"
+primaryColor = "#176B66"
+backgroundColor = "#F7F8FA"
+secondaryBackgroundColor = "#F1F4F7"
+textColor = "#202B36"
+borderColor = "#E2E8F0"
+linkColor = "#176B66"
+blueColor = "#356B91"
+blueTextColor = "#2B5877"
+greenColor = "#27845A"
+greenTextColor = "#1E6B48"
+orangeColor = "#B7791F"
+orangeTextColor = "#8A5A12"
+yellowColor = "#B7791F"
+yellowTextColor = "#8A5A12"
+redColor = "#C24141"
+redTextColor = "#A93636"
+baseFontSize = 15
+headingFontSizes = ["32px", "21px", "17px"]
+headingFontWeights = [700, 600, 600]
+metricValueFontSize = "28px"
+baseRadius = "8px"
+buttonRadius = "8px"
 showWidgetBorder = true
-headingFontWeights = [700, 650, 600]
+dataframeHeaderBackgroundColor = "#F1F4F7"
 
-[theme.light]
-primaryColor = "#2a62d6"
-backgroundColor = "#f6f8fc"
-secondaryBackgroundColor = "#eaf0fa"
-textColor = "#132241"
-borderColor = "#d3ddee"
-linkColor = "#2355bd"
-
-[theme.dark]
-primaryColor = "#4f86f0"
-backgroundColor = "#0e1626"
-secondaryBackgroundColor = "#18243c"
-textColor = "#e6edf8"
-borderColor = "#2b3a58"
-linkColor = "#8fb4ff"
+[theme.sidebar]
+backgroundColor = "#F1F4F7"
+secondaryBackgroundColor = "#FFFFFF"
